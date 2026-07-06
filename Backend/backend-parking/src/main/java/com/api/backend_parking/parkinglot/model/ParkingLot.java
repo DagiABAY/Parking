@@ -1,0 +1,41 @@
+package com.api.backend_parking.parkinglot.model;
+
+import jakarta.persistence.*;
+import lombok.*;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+import com.api.backend_parking.attendant.model.Attendant;
+
+@Entity
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class ParkingLot {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
+
+    private String name;
+
+    private String location;
+
+    private Double latitude;
+
+    private Double longitude;
+
+    private Integer totalSpaces;
+
+    private Integer availableSpaces;
+
+    private Double hourlyRate;
+
+    @OneToMany(mappedBy = "parkingLot")
+    private List<Attendant> attendants = new ArrayList<>();
+
+}

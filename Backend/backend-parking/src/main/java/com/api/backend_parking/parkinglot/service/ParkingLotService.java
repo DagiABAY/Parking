@@ -13,4 +13,7 @@ public interface ParkingLotService {
     List<ParkingLotResponse> getAll();
 
     ParkingLotResponse getById(UUID id);
+
+    ParkingLotResponse getByCode(String code);
+
 }

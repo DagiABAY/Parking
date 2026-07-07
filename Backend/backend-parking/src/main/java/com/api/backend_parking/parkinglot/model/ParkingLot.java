@@ -34,6 +34,8 @@ public class ParkingLot {
     private Integer availableSpaces;
 
     private Double hourlyRate;
+    @Column(unique = true)
+    private String code;
 
     @OneToMany(mappedBy = "parkingLot")
     private List<Attendant> attendants = new ArrayList<>();

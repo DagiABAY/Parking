@@ -9,12 +9,16 @@ import com.api.backend_parking.session.dto.SessionResponse;
 import com.api.backend_parking.session.model.ParkingSession;
 import com.api.backend_parking.session.model.SessionStatus;
 import com.api.backend_parking.session.repository.ParkingSessionRepository;
+import com.api.backend_parking.user.model.User;
+import com.api.backend_parking.user.repository.UserRepository;
+
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -23,157 +27,291 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ParkingSessionServiceImpl implements ParkingSessionService {
 
-    private final ParkingSessionRepository sessionRepo;
-    private final ParkingLotRepository lotRepo;
-    private final AttendantRepository attendantRepository;
+        private final ParkingSessionRepository sessionRepo;
+        private final ParkingLotRepository lotRepo;
+        private final AttendantRepository attendantRepository;
+        private final UserRepository userRepository;
 
-    @Override
-    public SessionResponse createEntryRequest(CreateSessionRequest request) {
+        @Override
+        public SessionResponse createEntryRequest(CreateSessionRequest request, String phoneNumber) {
 
-        ParkingLot lot = lotRepo.findById(request.getParkingLotId())
-                .orElseThrow(() -> new RuntimeException("Parking lot not found"));
+                User driver = userRepository.findByPhoneNumber(phoneNumber)
+                                .orElseThrow(() -> new RuntimeException("Driver not found"));
 
-        ParkingSession session = ParkingSession.builder()
-                .parkingLot(lot)
-                .plateNumber(request.getPlateNumber())
-                .status(SessionStatus.PENDING)
-                .build();
+                if (sessionRepo.existsByDriverAndStatusIn(
+                                driver,
+                                List.of(
+                                                SessionStatus.PENDING,
+                                                SessionStatus.ACTIVE))) {
 
-        ParkingSession saved = sessionRepo.save(session);
+                        throw new ResponseStatusException(
+                                        HttpStatus.CONFLICT,
+                                        "You already have an active or pending parking session.");
+                }
+                ParkingLot lot = lotRepo.findById(request.getParkingLotId())
+                                .orElseThrow(() -> new RuntimeException("Parking lot not found"));
 
-        return map(saved);
-    }
+                ParkingSession session = ParkingSession.builder()
+                                .driver(driver)
+                                .parkingLot(lot)
+                                .requestedAt(LocalDateTime.now())
+                                .plateNumber(request.getPlateNumber().trim().toUpperCase())
+                                .status(SessionStatus.PENDING)
+                                .build();
 
-    @Override
-    public SessionResponse approveEntry(UUID sessionId, String phoneNumber) {
+                ParkingSession saved = sessionRepo.save(session);
 
-        Attendant attendant = attendantRepository
-                .findByUserPhoneNumber(phoneNumber)
-                .orElseThrow(() -> new RuntimeException("Attendant not found"));
-
-        ParkingSession session = sessionRepo.findById(sessionId)
-                .orElseThrow(() -> new RuntimeException("Session not found"));
-
-        if (!session.getParkingLot().getId()
-                .equals(attendant.getParkingLot().getId())) {
-
-            throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN,
-                    "You are not assigned to this parking lot.");
-        }
-        ParkingLot lot = session.getParkingLot();
-
-        if (lot.getAvailableSpaces() <= 0) {
-            throw new RuntimeException("No available spaces");
+                return map(saved);
         }
 
-        session.setStatus(SessionStatus.ACTIVE);
-        session.setEntryTime(LocalDateTime.now());
+        @Override
+        public SessionResponse approveEntry(UUID sessionId, String phoneNumber) {
 
-        lot.setAvailableSpaces(lot.getAvailableSpaces() - 1);
+                Attendant attendant = attendantRepository
+                                .findByUserPhoneNumber(phoneNumber)
+                                .orElseThrow(() -> new RuntimeException("Attendant not found"));
 
-        sessionRepo.save(session);
-        lotRepo.save(lot);
+                ParkingSession session = sessionRepo.findById(sessionId)
+                                .orElseThrow(() -> new RuntimeException("Session not found"));
 
-        return map(session);
-    }
+                if (!session.getParkingLot().getId()
+                                .equals(attendant.getParkingLot().getId())) {
 
-    @Override
-    public SessionResponse rejectEntry(UUID sessionId, String phoneNumber) {
+                        throw new ResponseStatusException(
+                                        HttpStatus.FORBIDDEN,
+                                        "You are not assigned to this parking lot.");
+                }
+                ParkingLot lot = session.getParkingLot();
 
-        Attendant attendant = attendantRepository
-                .findByUserPhoneNumber(phoneNumber)
-                .orElseThrow(() -> new RuntimeException("Attendant not found"));
+                if (lot.getAvailableSpaces() <= 0) {
+                        throw new ResponseStatusException(
+                                        HttpStatus.CONFLICT,
+                                        "Parking lot is full.");
+                }
 
-        ParkingSession session = sessionRepo.findById(sessionId)
-                .orElseThrow(() -> new RuntimeException("Session not found"));
+                session.setStatus(SessionStatus.ACTIVE);
+                session.setEntryTime(LocalDateTime.now());
 
-        if (!session.getParkingLot().getId()
-                .equals(attendant.getParkingLot().getId())) {
+                lot.setAvailableSpaces(lot.getAvailableSpaces() - 1);
 
-            throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN,
-                    "You are not assigned to this parking lot.");
-        }
-        session.setStatus(SessionStatus.REJECTED);
+                sessionRepo.save(session);
+                lotRepo.save(lot);
 
-        return map(sessionRepo.save(session));
-    }
-
-    @Override
-    public SessionResponse exit(UUID sessionId, String phoneNumber) {
-
-        Attendant attendant = attendantRepository
-                .findByUserPhoneNumber(phoneNumber)
-                .orElseThrow(() -> new RuntimeException("Attendant not found"));
-
-        ParkingSession session = sessionRepo.findById(sessionId)
-                .orElseThrow(() -> new RuntimeException("Session not found"));
-
-        if (!session.getParkingLot().getId()
-                .equals(attendant.getParkingLot().getId())) {
-
-            throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN,
-                    "You are not assigned to this parking lot.");
+                return map(session);
         }
 
-        ParkingLot lot = session.getParkingLot();
+        @Override
+        public SessionResponse rejectEntry(UUID sessionId, String phoneNumber) {
 
-        LocalDateTime exitTime = LocalDateTime.now();
-        session.setExitTime(exitTime);
+                Attendant attendant = attendantRepository
+                                .findByUserPhoneNumber(phoneNumber)
+                                .orElseThrow(() -> new RuntimeException("Attendant not found"));
 
-        long minutes = java.time.Duration.between(session.getEntryTime(), exitTime).toMinutes();
+                ParkingSession session = sessionRepo.findById(sessionId)
+                                .orElseThrow(() -> new RuntimeException("Session not found"));
 
-        double hours = Math.ceil(minutes / 60.0);
+                if (!session.getParkingLot().getId()
+                                .equals(attendant.getParkingLot().getId())) {
 
-        double fee = hours * lot.getHourlyRate();
+                        throw new ResponseStatusException(
+                                        HttpStatus.FORBIDDEN,
+                                        "You are not assigned to this parking lot.");
+                }
+                session.setStatus(SessionStatus.REJECTED);
 
-        session.setCalculatedFee(fee);
-        session.setStatus(SessionStatus.COMPLETED);
+                return map(sessionRepo.save(session));
+        }
 
-        lot.setAvailableSpaces(lot.getAvailableSpaces() + 1);
+        @Override
+        public SessionResponse exit(UUID sessionId, String phoneNumber) {
 
-        sessionRepo.save(session);
-        lotRepo.save(lot);
+                Attendant attendant = attendantRepository
+                                .findByUserPhoneNumber(phoneNumber)
+                                .orElseThrow(() -> new RuntimeException("Attendant not found"));
 
-        return map(session);
-    }
+                ParkingSession session = sessionRepo.findById(sessionId)
+                                .orElseThrow(() -> new RuntimeException("Session not found"));
 
-    @Override
-    public List<SessionResponse> getPendingSessions(String phoneNumber) {
+                if (!session.getParkingLot().getId()
+                                .equals(attendant.getParkingLot().getId())) {
 
-        Attendant attendant = attendantRepository
-                .findByUserPhoneNumber(phoneNumber)
-                .orElseThrow(() -> new RuntimeException("Attendant not found"));
+                        throw new ResponseStatusException(
+                                        HttpStatus.FORBIDDEN,
+                                        "You are not assigned to this parking lot.");
+                }
 
-        return sessionRepo.findByStatusAndParkingLotId(SessionStatus.PENDING, attendant.getParkingLot().getId())
-                .stream()
-                .map(this::map)
-                .toList();
-    }
+                ParkingLot lot = session.getParkingLot();
 
-    @Override
-    public List<SessionResponse> getAllSessions(String phoneNumber) {
-        Attendant attendant = attendantRepository
-                .findByUserPhoneNumber(phoneNumber)
-                .orElseThrow(() -> new RuntimeException("Attendant not found"));
+                LocalDateTime exitTime = LocalDateTime.now();
+                session.setExitTime(exitTime);
 
-        return sessionRepo.findByParkingLotId(attendant.getParkingLot().getId())
-                .stream()
-                .map(this::map)
-                .toList();
-    }
+                long minutes = java.time.Duration.between(session.getEntryTime(), exitTime).toMinutes();
 
-    private SessionResponse map(ParkingSession s) {
-        return SessionResponse.builder()
-                .id(s.getId())
-                .plateNumber(s.getPlateNumber())
-                .parkingLotId(s.getParkingLot().getId())
-                .entryTime(s.getEntryTime())
-                .exitTime(s.getExitTime())
-                .calculatedFee(s.getCalculatedFee())
-                .status(s.getStatus())
-                .build();
-    }
+                double hours = Math.ceil(minutes / 60.0);
+
+                double fee = hours * lot.getHourlyRate();
+
+                session.setCalculatedFee(fee);
+                session.setStatus(SessionStatus.COMPLETED);
+
+                lot.setAvailableSpaces(lot.getAvailableSpaces() + 1);
+
+                sessionRepo.save(session);
+                lotRepo.save(lot);
+
+                return map(session);
+        }
+
+        @Override
+        public List<SessionResponse> getPendingSessions(String phoneNumber) {
+
+                Attendant attendant = attendantRepository
+                                .findByUserPhoneNumber(phoneNumber)
+                                .orElseThrow(() -> new RuntimeException("Attendant not found"));
+
+                return sessionRepo.findByStatusAndParkingLotId(SessionStatus.PENDING, attendant.getParkingLot().getId())
+                                .stream()
+                                .map(this::map)
+                                .toList();
+        }
+
+        @Override
+        public List<SessionResponse> getAllSessions(String phoneNumber) {
+                Attendant attendant = attendantRepository
+                                .findByUserPhoneNumber(phoneNumber)
+                                .orElseThrow(() -> new RuntimeException("Attendant not found"));
+
+                return sessionRepo.findByParkingLotId(attendant.getParkingLot().getId())
+                                .stream()
+                                .map(this::map)
+                                .toList();
+        }
+
+        @Override
+        public SessionResponse getCurrentSession(String phoneNumber) {
+
+                User driver = userRepository.findByPhoneNumber(phoneNumber)
+                                .orElseThrow(() -> new RuntimeException("Driver not found"));
+
+                ParkingSession session = sessionRepo
+                                .findFirstByDriverAndStatusIn(
+                                                driver,
+                                                List.of(
+                                                                SessionStatus.ACTIVE,
+                                                                SessionStatus.PENDING))
+                                .orElseThrow(() -> new ResponseStatusException(
+                                                HttpStatus.NOT_FOUND,
+                                                "No active parking session found ."));
+                Double fee = session.getCalculatedFee();
+                if (session.getStatus() == SessionStatus.ACTIVE) {
+                        fee = calculateCurrentFee(session);
+                }
+                session.setCalculatedFee(fee);
+                return map(session);
+        }
+
+        private Double calculateCurrentFee(ParkingSession session) {
+
+                LocalDateTime now = LocalDateTime.now();
+
+                long minutes = Duration
+                                .between(
+                                                session.getEntryTime(),
+                                                now)
+                                .toMinutes();
+
+                double hours = Math.ceil(minutes / 60.0);
+
+                return hours * session.getParkingLot().getHourlyRate();
+        }
+
+        @Override
+        public List<SessionResponse> getDriverHistory(String phoneNumber) {
+
+                User driver = userRepository.findByPhoneNumber(phoneNumber)
+                                .orElseThrow(() -> new RuntimeException("Driver not found"));
+
+                return sessionRepo
+                                .findByDriverAndStatusOrderByExitTimeDesc(
+                                                driver,
+                                                SessionStatus.COMPLETED)
+                                .stream()
+                                .map(this::map)
+                                .toList();
+        }
+
+        @Override
+        public SessionResponse cancelSession(
+                        UUID sessionId,
+                        String phoneNumber) {
+
+                User driver = userRepository
+                                .findByPhoneNumber(phoneNumber)
+                                .orElseThrow(() -> new RuntimeException("Driver not found"));
+
+                ParkingSession session = sessionRepo.findByIdAndDriver(
+                                sessionId,
+                                driver)
+                                .orElseThrow(() -> new RuntimeException(
+                                                "Session not found"));
+
+                if (session.getStatus() != SessionStatus.PENDING) {
+
+                        throw new ResponseStatusException(
+                                        HttpStatus.CONFLICT,
+                                        "Only pending sessions can be cancelled.");
+                }
+
+                session.setStatus(
+                                SessionStatus.CANCELLED);
+
+                return map(sessionRepo.save(session));
+        }
+
+        // @Override
+        // public SessionResponse requestExit(
+        // UUID sessionId,
+        // String phoneNumber) {
+
+        // User driver = userRepository
+        // .findByPhoneNumber(phoneNumber)
+        // .orElseThrow(() -> new RuntimeException("Driver not found"));
+
+        // ParkingSession session = sessionRepo.findByIdAndDriver(
+        // sessionId,
+        // driver)
+        // .orElseThrow(() -> new RuntimeException("Session not found"));
+
+        // if (session.getStatus() != SessionStatus.ACTIVE) {
+
+        // throw new ResponseStatusException(
+        // HttpStatus.CONFLICT,
+        // "Only active sessions can request exit");
+        // }
+
+        // session.setStatus(
+        // SessionStatus.EXIT_REQUESTED);
+
+        // session.setExitRequestedAt(
+        // LocalDateTime.now());
+
+        // return map(
+        // sessionRepo.save(session));
+        // }
+
+        private SessionResponse map(ParkingSession s) {
+                return SessionResponse.builder()
+                                .id(s.getId())
+                                .plateNumber(s.getPlateNumber())
+                                .parkingLotId(s.getParkingLot().getId())
+                                .parkingLotName(s.getParkingLot().getName())
+                                .parkingLotLocation(s.getParkingLot().getLocation())
+                                .hourlyRate(s.getParkingLot().getHourlyRate())
+                                .entryTime(s.getEntryTime())
+                                .exitTime(s.getExitTime())
+                                .calculatedFee(s.getCalculatedFee())
+                                .status(s.getStatus())
+                                .build();
+
+        }
 }

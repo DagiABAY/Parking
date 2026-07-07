@@ -7,6 +7,8 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 import com.api.backend_parking.parkinglot.model.ParkingLot;
+import com.api.backend_parking.payment.model.Payment;
+import com.api.backend_parking.user.model.User;
 
 @Entity
 @Getter
@@ -34,4 +36,16 @@ public class ParkingSession {
 
     @Enumerated(EnumType.STRING)
     private SessionStatus status;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "driver_id", nullable = false)
+    private User driver;
+
+    private LocalDateTime requestedAt;
+
+    private LocalDateTime exitRequestedAt;
+
+    @OneToOne(mappedBy = "parkingSession")
+    private Payment payment;
+
 }

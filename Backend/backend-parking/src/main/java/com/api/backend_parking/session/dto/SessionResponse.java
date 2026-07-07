@@ -1,6 +1,5 @@
 package com.api.backend_parking.session.dto;
 
-
 import lombok.Builder;
 import lombok.Data;
 
@@ -20,4 +19,7 @@ public class SessionResponse {
     private LocalDateTime exitTime;
     private Double calculatedFee;
     private SessionStatus status;
+    private String parkingLotName;
+    private String parkingLotLocation;
+    private Double hourlyRate;
 }

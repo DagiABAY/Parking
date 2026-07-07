@@ -11,24 +11,32 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/admin/parking-lots")
+@RequestMapping("/api")
 @RequiredArgsConstructor
 public class ParkingLotController {
 
     private final ParkingLotService service;
 
-    @PostMapping
+    @PostMapping("/admin/parking-lots")
     public ParkingLotResponse create(@RequestBody CreateParkingLotRequest request) {
         return service.create(request);
     }
 
-    @GetMapping
+    @GetMapping("/admin/parking-lots")
     public List<ParkingLotResponse> getAll() {
         return service.getAll();
     }
 
-    @GetMapping("/{id}")
+    @GetMapping("/admin/parking-lots/{id}")
     public ParkingLotResponse getById(@PathVariable UUID id) {
         return service.getById(id);
+    }
+
+
+    @GetMapping("/public/parking-lots/code/{code}")
+    public ParkingLotResponse getByCode(
+            @PathVariable String code) {
+
+        return service.getByCode(code);
     }
 }

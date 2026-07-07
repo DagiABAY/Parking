@@ -7,7 +7,7 @@ import com.api.backend_parking.parkinglot.dto.CreateParkingLotRequest;
 import com.api.backend_parking.parkinglot.dto.ParkingLotResponse;
 import com.api.backend_parking.parkinglot.model.ParkingLot;
 import com.api.backend_parking.parkinglot.repository.ParkingLotRepository;
-
+import com.api.backend_parking.parkinglot.util.ParkingLotCodeGenerator;
 
 import java.util.List;
 import java.util.UUID;
@@ -17,6 +17,7 @@ import java.util.UUID;
 public class ParkingLotServiceImpl implements ParkingLotService {
 
     private final ParkingLotRepository repository;
+    private final ParkingLotCodeGenerator codeGenerator;
 
     @Override
     public ParkingLotResponse create(CreateParkingLotRequest request) {
@@ -27,8 +28,9 @@ public class ParkingLotServiceImpl implements ParkingLotService {
                 .latitude(request.getLatitude())
                 .longitude(request.getLongitude())
                 .totalSpaces(request.getTotalSpaces())
-                .availableSpaces(request.getTotalSpaces()) 
+                .availableSpaces(request.getTotalSpaces())
                 .hourlyRate(request.getHourlyRate())
+                .code(codeGenerator.generate())
                 .build();
 
         ParkingLot saved = repository.save(lot);
@@ -47,6 +49,14 @@ public class ParkingLotServiceImpl implements ParkingLotService {
     @Override
     public ParkingLotResponse getById(UUID id) {
         ParkingLot lot = repository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Parking lot not found"));
+
+        return mapToResponse(lot);
+    }
+
+    @Override
+    public ParkingLotResponse getByCode(String code) {
+        ParkingLot lot = repository.findByCode(code)
                 .orElseThrow(() -> new RuntimeException("Parking lot not found"));
 
         return mapToResponse(lot);

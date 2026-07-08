@@ -10,6 +10,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.api.backend_parking.attendant.model.Attendant;
 import com.api.backend_parking.attendant.repository.AttendantRepository;
+import com.api.backend_parking.exception.BusinessException;
+import com.api.backend_parking.exception.DuplicateResourceException;
+import com.api.backend_parking.exception.ResourceNotFoundException;
+import com.api.backend_parking.exception.UnauthorizedOperationException;
 import com.api.backend_parking.parkinglot.model.ParkingLot;
 import com.api.backend_parking.parkinglot.repository.ParkingLotRepository;
 import com.api.backend_parking.payment.dto.PaidSessionResponse;
@@ -30,167 +34,167 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class PaymentServiceImpl implements PaymentService {
 
-    private final ParkingSessionRepository sessionRepository;
+        private final ParkingSessionRepository sessionRepository;
 
-    private final PaymentRepository paymentRepository;
-    private final AttendantRepository attendantRepository;
-    private final ParkingLotRepository parkingLotRepository;
+        private final PaymentRepository paymentRepository;
+        private final AttendantRepository attendantRepository;
+        private final ParkingLotRepository parkingLotRepository;
 
-    @Override
-    public PaymentPreviewResponse previewPayment(String phoneNumber) {
+        @Override
+        public PaymentPreviewResponse previewPayment(String phoneNumber) {
 
-        ParkingSession session = sessionRepository
-                .findByDriverPhoneNumberAndStatus(
-                        phoneNumber,
-                        SessionStatus.ACTIVE)
-                .orElseThrow(() -> new RuntimeException("No active parking session"));
+                ParkingSession session = sessionRepository
+                                .findByDriverPhoneNumberAndStatus(
+                                                phoneNumber,
+                                                SessionStatus.ACTIVE)
+                                .orElseThrow(() -> new RuntimeException("No active parking session"));
 
-        long minutes = Duration
-                .between(
-                        session.getEntryTime(),
-                        LocalDateTime.now())
-                .toMinutes();
+                long minutes = Duration
+                                .between(
+                                                session.getEntryTime(),
+                                                LocalDateTime.now())
+                                .toMinutes();
 
-        double hours = Math.ceil(minutes / 60.0);
+                double hours = Math.ceil(minutes / 60.0);
 
-        double fee = hours *
-                session.getParkingLot().getHourlyRate();
+                double fee = hours *
+                                session.getParkingLot().getHourlyRate();
 
-        return PaymentPreviewResponse.builder()
-                .parkingLotName(session.getParkingLot().getName())
-                .plateNumber(session.getPlateNumber())
-                .hourlyRate(session.getParkingLot().getHourlyRate())
-                .durationMinutes(minutes)
-                .amount(fee)
-                .build();
-    }
-
-    @Override
-    @Transactional
-    public PaymentResponse pay(String phoneNumber) {
-
-        ParkingSession session = sessionRepository
-                .findByDriverPhoneNumberAndStatus(
-                        phoneNumber,
-                        SessionStatus.ACTIVE)
-                .orElseThrow(() -> new RuntimeException("No active parking session"));
-
-        if (paymentRepository.existsByParkingSessionId(session.getId())) {
-
-            throw new RuntimeException(
-                    "Payment already exists");
+                return PaymentPreviewResponse.builder()
+                                .parkingLotName(session.getParkingLot().getName())
+                                .plateNumber(session.getPlateNumber())
+                                .hourlyRate(session.getParkingLot().getHourlyRate())
+                                .durationMinutes(minutes)
+                                .amount(fee)
+                                .build();
         }
 
-        long minutes = Duration
-                .between(
-                        session.getEntryTime(),
-                        LocalDateTime.now())
-                .toMinutes();
+        @Override
+        @Transactional
+        public PaymentResponse pay(String phoneNumber) {
 
-        double hours = Math.ceil(minutes / 60.0);
+                ParkingSession session = sessionRepository
+                                .findByDriverPhoneNumberAndStatus(
+                                                phoneNumber,
+                                                SessionStatus.ACTIVE)
+                                .orElseThrow(() -> new ResourceNotFoundException("No active parking session"));
 
-        double amount = hours *
-                session.getParkingLot().getHourlyRate();
+                if (paymentRepository.existsByParkingSessionId(session.getId())) {
 
-        Payment payment = Payment.builder()
-                .parkingSession(session)
-                .amount(amount)
-                .status(PaymentStatus.PAID)
-                .method(PaymentMethod.MOBILE_APP)
-                .initiatedBy(PaymentInitiator.DRIVER)
-                .createdAt(LocalDateTime.now())
-                .paidAt(LocalDateTime.now())
-                .build();
+                        throw new DuplicateResourceException(
+                                        "Payment already exists for this parking session.");
+                }
 
-        paymentRepository.save(payment);
+                long minutes = Duration
+                                .between(
+                                                session.getEntryTime(),
+                                                LocalDateTime.now())
+                                .toMinutes();
 
-        return PaymentResponse.builder()
-                .id(payment.getId())
-                .amount(payment.getAmount())
-                .status(payment.getStatus())
-                .method(payment.getMethod())
-                .paidAt(payment.getPaidAt())
-                .build();
-    }
+                double hours = Math.ceil(minutes / 60.0);
 
-    @Override
-    public List<PaidSessionResponse> getPaidSessions(String phoneNumber) {
+                double amount = hours *
+                                session.getParkingLot().getHourlyRate();
 
-        Attendant attendant = attendantRepository
-                .findByUserPhoneNumber(phoneNumber)
-                .orElseThrow(() -> new RuntimeException("Attendant not found"));
+                Payment payment = Payment.builder()
+                                .parkingSession(session)
+                                .amount(amount)
+                                .status(PaymentStatus.PAID)
+                                .method(PaymentMethod.MOBILE_APP)
+                                .initiatedBy(PaymentInitiator.DRIVER)
+                                .createdAt(LocalDateTime.now())
+                                .paidAt(LocalDateTime.now())
+                                .build();
 
-        return paymentRepository
-                .findByStatusAndParkingSessionStatusAndParkingSessionParkingLotId(
-                        PaymentStatus.PAID,
-                        SessionStatus.ACTIVE,
-                        attendant.getParkingLot().getId())
-                .stream()
-                .map(this::mapPaidSession)
-                .toList();
-    }
+                paymentRepository.save(payment);
 
-    @Override
-    @Transactional
-    public void confirmExit(UUID paymentId, String phoneNumber) {
-
-        Attendant attendant = attendantRepository
-                .findByUserPhoneNumber(phoneNumber)
-                .orElseThrow(() -> new RuntimeException("Attendant not found"));
-
-        Payment payment = paymentRepository
-                .findById(paymentId)
-                .orElseThrow(() -> new RuntimeException("Payment not found"));
-
-        ParkingSession session = payment.getParkingSession();
-
-        if (!session.getParkingLot().getId()
-                .equals(attendant.getParkingLot().getId())) {
-
-            throw new RuntimeException(
-                    "You are not assigned to this parking lot");
+                return PaymentResponse.builder()
+                                .id(payment.getId())
+                                .amount(payment.getAmount())
+                                .status(payment.getStatus())
+                                .method(payment.getMethod())
+                                .paidAt(payment.getPaidAt())
+                                .build();
         }
 
-        if (payment.getStatus() != PaymentStatus.PAID) {
+        @Override
+        public List<PaidSessionResponse> getPaidSessions(String phoneNumber) {
 
-            throw new RuntimeException(
-                    "Payment has not been completed");
+                Attendant attendant = attendantRepository
+                                .findByUserPhoneNumber(phoneNumber)
+                                .orElseThrow(() -> new ResourceNotFoundException("Attendant not found"));
+
+                return paymentRepository
+                                .findByStatusAndParkingSessionStatusAndParkingSessionParkingLotId(
+                                                PaymentStatus.PAID,
+                                                SessionStatus.ACTIVE,
+                                                attendant.getParkingLot().getId())
+                                .stream()
+                                .map(this::mapPaidSession)
+                                .toList();
         }
 
-        if (session.getStatus() != SessionStatus.ACTIVE) {
+        @Override
+        @Transactional
+        public void confirmExit(UUID paymentId, String phoneNumber) {
 
-            throw new RuntimeException(
-                    "Session is already completed");
+                Attendant attendant = attendantRepository
+                                .findByUserPhoneNumber(phoneNumber)
+                                .orElseThrow(() -> new ResourceNotFoundException("Attendant not found"));
+
+                Payment payment = paymentRepository
+                                .findById(paymentId)
+                                .orElseThrow(() -> new ResourceNotFoundException("Payment not found"));
+
+                ParkingSession session = payment.getParkingSession();
+
+                if (!session.getParkingLot().getId()
+                                .equals(attendant.getParkingLot().getId())) {
+
+                        throw new UnauthorizedOperationException(
+                                        "You are not assigned to this parking lot");
+                }
+
+                if (payment.getStatus() != PaymentStatus.PAID) {
+
+                        throw new BusinessException(
+                                        "Payment has not been completed");
+                }
+
+                if (session.getStatus() != SessionStatus.ACTIVE) {
+
+                        throw new DuplicateResourceException(
+                                        "Session is already completed");
+                }
+
+                session.setStatus(SessionStatus.COMPLETED);
+
+                session.setExitTime(LocalDateTime.now());
+
+                session.setCalculatedFee(payment.getAmount());
+
+                ParkingLot lot = session.getParkingLot();
+
+                lot.setAvailableSpaces(
+                                lot.getAvailableSpaces() + 1);
+
+                sessionRepository.save(session);
+
+                parkingLotRepository.save(lot);
         }
 
-        session.setStatus(SessionStatus.COMPLETED);
+        private PaidSessionResponse mapPaidSession(Payment payment) {
 
-        session.setExitTime(LocalDateTime.now());
+                ParkingSession session = payment.getParkingSession();
 
-        session.setCalculatedFee(payment.getAmount());
-
-        ParkingLot lot = session.getParkingLot();
-
-        lot.setAvailableSpaces(
-                lot.getAvailableSpaces() + 1);
-
-        sessionRepository.save(session);
-
-        parkingLotRepository.save(lot);
-    }
-
-    private PaidSessionResponse mapPaidSession(Payment payment) {
-
-        ParkingSession session = payment.getParkingSession();
-
-        return PaidSessionResponse.builder()
-                .paymentId(payment.getId())
-                .sessionId(session.getId())
-                .plateNumber(session.getPlateNumber())
-                .parkingLotName(session.getParkingLot().getName())
-                .amount(payment.getAmount())
-                .paidAt(payment.getPaidAt())
-                .entryTime(session.getEntryTime())
-                .build();
-    }
+                return PaidSessionResponse.builder()
+                                .paymentId(payment.getId())
+                                .sessionId(session.getId())
+                                .plateNumber(session.getPlateNumber())
+                                .parkingLotName(session.getParkingLot().getName())
+                                .amount(payment.getAmount())
+                                .paidAt(payment.getPaidAt())
+                                .entryTime(session.getEntryTime())
+                                .build();
+        }
 }

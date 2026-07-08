@@ -6,6 +6,7 @@ import lombok.*;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+import com.api.backend_parking.common.BaseEntity;
 import com.api.backend_parking.parkinglot.model.ParkingLot;
 import com.api.backend_parking.payment.model.Payment;
 import com.api.backend_parking.user.model.User;
@@ -16,7 +17,7 @@ import com.api.backend_parking.user.model.User;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class ParkingSession {
+public class ParkingSession extends BaseEntity{
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

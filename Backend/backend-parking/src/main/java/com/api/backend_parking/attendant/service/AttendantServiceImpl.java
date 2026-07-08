@@ -4,17 +4,15 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
-
 import com.api.backend_parking.attendant.dto.AttendantResponse;
 import com.api.backend_parking.attendant.dto.CreateAttendantRequest;
 import com.api.backend_parking.attendant.model.Attendant;
 import com.api.backend_parking.attendant.model.AttendantStatus;
 import com.api.backend_parking.attendant.repository.AttendantRepository;
 import com.api.backend_parking.auth.dto.CreateUserRequest;
-import com.api.backend_parking.parkinglot.dto.ParkingLotResponse;
+import com.api.backend_parking.exception.BusinessException;
+import com.api.backend_parking.exception.ResourceNotFoundException;
 import com.api.backend_parking.parkinglot.model.ParkingLot;
 import com.api.backend_parking.parkinglot.repository.ParkingLotRepository;
 import com.api.backend_parking.user.model.Role;
@@ -37,14 +35,11 @@ public class AttendantServiceImpl implements AttendantService {
     public AttendantResponse create(CreateAttendantRequest request) {
 
         ParkingLot parkingLot = parkingLotRepository.findById(request.getParkingLotId())
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Parking lot not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Parking lot not found"));
 
         if (attendantRepository.existsByEmployeeCode(request.getEmployeeCode())) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "Employee code already exists");
+            throw new BusinessException("Employee code already exists.");
+
         }
 
         CreateUserRequest userRequest = new CreateUserRequest();
@@ -80,7 +75,7 @@ public class AttendantServiceImpl implements AttendantService {
     @Override
     public AttendantResponse getById(UUID id) {
         Attendant attendant = attendantRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Attendant not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Attendant not found"));
 
         return map(attendant);
     }
@@ -89,9 +84,7 @@ public class AttendantServiceImpl implements AttendantService {
     public AttendantResponse changeStatus(UUID id, AttendantStatus status) {
 
         Attendant attendant = attendantRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Attendant not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Attendant not found"));
 
         attendant.setStatus(status);
 
@@ -101,9 +94,7 @@ public class AttendantServiceImpl implements AttendantService {
     @Override
     public void delete(UUID id) {
         Attendant attendant = attendantRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Attendant not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Attendant not found"));
 
         attendant.setStatus(AttendantStatus.INACTIVE);
 

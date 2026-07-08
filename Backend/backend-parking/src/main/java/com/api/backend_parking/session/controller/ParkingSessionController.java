@@ -4,10 +4,12 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import com.api.backend_parking.payment.dto.PaidSessionResponse;
-import com.api.backend_parking.payment.model.Payment;
 import com.api.backend_parking.session.dto.CreateSessionRequest;
 import com.api.backend_parking.session.dto.SessionResponse;
 import com.api.backend_parking.session.service.ParkingSessionService;
+
+import jakarta.validation.Valid;
+
 import com.api.backend_parking.payment.service.PaymentService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -24,9 +26,9 @@ public class ParkingSessionController {
     private final PaymentService paymentService;
 
     @PostMapping("/driver/sessions/entry")
-    public SessionResponse createEntry(@RequestBody CreateSessionRequest request, Authentication authentication) {
+    public SessionResponse createEntry(@Valid @RequestBody CreateSessionRequest request,
+            Authentication authentication) {
 
-        System.out.println("Authentication name: " + authentication.getName());
         return service.createEntryRequest(request, authentication.getName());
     }
 

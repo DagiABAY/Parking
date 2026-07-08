@@ -3,6 +3,7 @@ package com.api.backend_parking.payment.model;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+import com.api.backend_parking.common.BaseEntity;
 import com.api.backend_parking.session.model.ParkingSession;
 
 import jakarta.persistence.*;
@@ -15,7 +16,7 @@ import lombok.*;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class Payment {
+public class Payment extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

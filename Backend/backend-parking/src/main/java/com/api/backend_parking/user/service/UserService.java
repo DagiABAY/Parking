@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.api.backend_parking.auth.dto.CreateUserRequest;
+import com.api.backend_parking.exception.BusinessException;
 import com.api.backend_parking.user.model.User;
 import com.api.backend_parking.user.repository.UserRepository;
 
@@ -21,8 +22,8 @@ public class UserService {
     public User createUser(CreateUserRequest request) {
 
         if (userRepository.existsByPhoneNumber(request.getPhoneNumber())) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
+            throw new BusinessException(
+                    
                     "Phone number already registered");
         }
 

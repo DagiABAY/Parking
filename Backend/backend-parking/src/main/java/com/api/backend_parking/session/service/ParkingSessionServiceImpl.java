@@ -2,6 +2,9 @@ package com.api.backend_parking.session.service;
 
 import com.api.backend_parking.attendant.model.Attendant;
 import com.api.backend_parking.attendant.repository.AttendantRepository;
+import com.api.backend_parking.exception.BusinessException;
+import com.api.backend_parking.exception.ResourceNotFoundException;
+import com.api.backend_parking.exception.UnauthorizedOperationException;
 import com.api.backend_parking.parkinglot.model.ParkingLot;
 import com.api.backend_parking.parkinglot.repository.ParkingLotRepository;
 import com.api.backend_parking.session.dto.CreateSessionRequest;
@@ -14,10 +17,8 @@ import com.api.backend_parking.user.repository.UserRepository;
 
 import lombok.RequiredArgsConstructor;
 
-import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
-
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -36,21 +37,22 @@ public class ParkingSessionServiceImpl implements ParkingSessionService {
         public SessionResponse createEntryRequest(CreateSessionRequest request, String phoneNumber) {
 
                 User driver = userRepository.findByPhoneNumber(phoneNumber)
-                                .orElseThrow(() -> new RuntimeException("Driver not found"));
+                                .orElseThrow(() -> new ResourceNotFoundException("Driver not found"));
 
                 if (sessionRepo.existsByDriverAndStatusIn(
                                 driver,
-                                List.of(
-                                                SessionStatus.PENDING,
-                                                SessionStatus.ACTIVE))) {
+                                List.of(SessionStatus.PENDING, SessionStatus.ACTIVE))) {
 
-                        throw new ResponseStatusException(
-                                        HttpStatus.CONFLICT,
+                        throw new BusinessException(
                                         "You already have an active or pending parking session.");
                 }
                 ParkingLot lot = lotRepo.findById(request.getParkingLotId())
-                                .orElseThrow(() -> new RuntimeException("Parking lot not found"));
+                                .orElseThrow(() -> new ResourceNotFoundException("Parking lot not found"));
 
+                if (lot.getAvailableSpaces() <= 0) {
+                        throw new BusinessException(
+                                        "Parking lot is full.");
+                }
                 ParkingSession session = ParkingSession.builder()
                                 .driver(driver)
                                 .parkingLot(lot)
@@ -69,23 +71,24 @@ public class ParkingSessionServiceImpl implements ParkingSessionService {
 
                 Attendant attendant = attendantRepository
                                 .findByUserPhoneNumber(phoneNumber)
-                                .orElseThrow(() -> new RuntimeException("Attendant not found"));
+                                .orElseThrow(() -> new ResourceNotFoundException("Attendant not found"));
 
                 ParkingSession session = sessionRepo.findById(sessionId)
-                                .orElseThrow(() -> new RuntimeException("Session not found"));
+                                .orElseThrow(() -> new ResourceNotFoundException("Session not found"));
 
+                if (session.getStatus() != SessionStatus.PENDING) {
+                        throw new BusinessException("Only pending sessions can be approved.");
+                }
                 if (!session.getParkingLot().getId()
                                 .equals(attendant.getParkingLot().getId())) {
 
-                        throw new ResponseStatusException(
-                                        HttpStatus.FORBIDDEN,
+                        throw new AccessDeniedException(
                                         "You are not assigned to this parking lot.");
                 }
                 ParkingLot lot = session.getParkingLot();
 
                 if (lot.getAvailableSpaces() <= 0) {
-                        throw new ResponseStatusException(
-                                        HttpStatus.CONFLICT,
+                        throw new BusinessException(
                                         "Parking lot is full.");
                 }
 
@@ -105,16 +108,15 @@ public class ParkingSessionServiceImpl implements ParkingSessionService {
 
                 Attendant attendant = attendantRepository
                                 .findByUserPhoneNumber(phoneNumber)
-                                .orElseThrow(() -> new RuntimeException("Attendant not found"));
+                                .orElseThrow(() -> new ResourceNotFoundException("Attendant not found"));
 
                 ParkingSession session = sessionRepo.findById(sessionId)
-                                .orElseThrow(() -> new RuntimeException("Session not found"));
+                                .orElseThrow(() -> new ResourceNotFoundException("Session not found"));
 
                 if (!session.getParkingLot().getId()
                                 .equals(attendant.getParkingLot().getId())) {
 
-                        throw new ResponseStatusException(
-                                        HttpStatus.FORBIDDEN,
+                        throw new UnauthorizedOperationException(
                                         "You are not assigned to this parking lot.");
                 }
                 session.setStatus(SessionStatus.REJECTED);
@@ -127,16 +129,15 @@ public class ParkingSessionServiceImpl implements ParkingSessionService {
 
                 Attendant attendant = attendantRepository
                                 .findByUserPhoneNumber(phoneNumber)
-                                .orElseThrow(() -> new RuntimeException("Attendant not found"));
+                                .orElseThrow(() -> new ResourceNotFoundException("Attendant not found"));
 
                 ParkingSession session = sessionRepo.findById(sessionId)
-                                .orElseThrow(() -> new RuntimeException("Session not found"));
+                                .orElseThrow(() -> new ResourceNotFoundException("Session not found"));
 
                 if (!session.getParkingLot().getId()
                                 .equals(attendant.getParkingLot().getId())) {
 
-                        throw new ResponseStatusException(
-                                        HttpStatus.FORBIDDEN,
+                        throw new UnauthorizedOperationException(
                                         "You are not assigned to this parking lot.");
                 }
 
@@ -167,7 +168,7 @@ public class ParkingSessionServiceImpl implements ParkingSessionService {
 
                 Attendant attendant = attendantRepository
                                 .findByUserPhoneNumber(phoneNumber)
-                                .orElseThrow(() -> new RuntimeException("Attendant not found"));
+                                .orElseThrow(() -> new ResourceNotFoundException("Attendant not found"));
 
                 return sessionRepo.findByStatusAndParkingLotId(SessionStatus.PENDING, attendant.getParkingLot().getId())
                                 .stream()
@@ -179,7 +180,7 @@ public class ParkingSessionServiceImpl implements ParkingSessionService {
         public List<SessionResponse> getAllSessions(String phoneNumber) {
                 Attendant attendant = attendantRepository
                                 .findByUserPhoneNumber(phoneNumber)
-                                .orElseThrow(() -> new RuntimeException("Attendant not found"));
+                                .orElseThrow(() -> new ResourceNotFoundException("Attendant not found"));
 
                 return sessionRepo.findByParkingLotId(attendant.getParkingLot().getId())
                                 .stream()
@@ -191,7 +192,7 @@ public class ParkingSessionServiceImpl implements ParkingSessionService {
         public SessionResponse getCurrentSession(String phoneNumber) {
 
                 User driver = userRepository.findByPhoneNumber(phoneNumber)
-                                .orElseThrow(() -> new RuntimeException("Driver not found"));
+                                .orElseThrow(() -> new ResourceNotFoundException("Driver not found"));
 
                 ParkingSession session = sessionRepo
                                 .findFirstByDriverAndStatusIn(
@@ -199,8 +200,7 @@ public class ParkingSessionServiceImpl implements ParkingSessionService {
                                                 List.of(
                                                                 SessionStatus.ACTIVE,
                                                                 SessionStatus.PENDING))
-                                .orElseThrow(() -> new ResponseStatusException(
-                                                HttpStatus.NOT_FOUND,
+                                .orElseThrow(() -> new ResourceNotFoundException(
                                                 "No active parking session found ."));
                 Double fee = session.getCalculatedFee();
                 if (session.getStatus() == SessionStatus.ACTIVE) {
@@ -229,7 +229,7 @@ public class ParkingSessionServiceImpl implements ParkingSessionService {
         public List<SessionResponse> getDriverHistory(String phoneNumber) {
 
                 User driver = userRepository.findByPhoneNumber(phoneNumber)
-                                .orElseThrow(() -> new RuntimeException("Driver not found"));
+                                .orElseThrow(() -> new ResourceNotFoundException("Driver not found"));
 
                 return sessionRepo
                                 .findByDriverAndStatusOrderByExitTimeDesc(
@@ -247,18 +247,17 @@ public class ParkingSessionServiceImpl implements ParkingSessionService {
 
                 User driver = userRepository
                                 .findByPhoneNumber(phoneNumber)
-                                .orElseThrow(() -> new RuntimeException("Driver not found"));
+                                .orElseThrow(() -> new ResourceNotFoundException("Driver not found"));
 
                 ParkingSession session = sessionRepo.findByIdAndDriver(
                                 sessionId,
                                 driver)
-                                .orElseThrow(() -> new RuntimeException(
+                                .orElseThrow(() -> new ResourceNotFoundException(
                                                 "Session not found"));
 
                 if (session.getStatus() != SessionStatus.PENDING) {
 
-                        throw new ResponseStatusException(
-                                        HttpStatus.CONFLICT,
+                        throw new BusinessException(
                                         "Only pending sessions can be cancelled.");
                 }
 

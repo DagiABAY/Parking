@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.UUID;
 
 import com.api.backend_parking.attendant.model.Attendant;
+import com.api.backend_parking.common.BaseEntity;
 
 @Entity
 @Getter
@@ -15,7 +16,7 @@ import com.api.backend_parking.attendant.model.Attendant;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class ParkingLot {
+public class ParkingLot extends BaseEntity{
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

@@ -3,6 +3,7 @@ package com.api.backend_parking.parkinglot.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import com.api.backend_parking.exception.ResourceNotFoundException;
 import com.api.backend_parking.parkinglot.dto.CreateParkingLotRequest;
 import com.api.backend_parking.parkinglot.dto.ParkingLotResponse;
 import com.api.backend_parking.parkinglot.model.ParkingLot;
@@ -49,15 +50,14 @@ public class ParkingLotServiceImpl implements ParkingLotService {
     @Override
     public ParkingLotResponse getById(UUID id) {
         ParkingLot lot = repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Parking lot not found"));
-
+                    .orElseThrow(() -> new ResourceNotFoundException("Parking lot not found"));
         return mapToResponse(lot);
     }
 
     @Override
     public ParkingLotResponse getByCode(String code) {
         ParkingLot lot = repository.findByCode(code)
-                .orElseThrow(() -> new RuntimeException("Parking lot not found"));
+                    .orElseThrow(() -> new ResourceNotFoundException("Parking lot not found"));
 
         return mapToResponse(lot);
     }

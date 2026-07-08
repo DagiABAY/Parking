@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.*;
 import com.api.backend_parking.attendant.dto.AttendantResponse;
 import com.api.backend_parking.attendant.dto.CreateAttendantRequest;
 import com.api.backend_parking.attendant.dto.UpdateAttendantStatusRequest;
-import com.api.backend_parking.attendant.model.AttendantStatus;
 import com.api.backend_parking.attendant.service.AttendantService;
 
 import jakarta.validation.Valid;

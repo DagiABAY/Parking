@@ -7,6 +7,8 @@ import com.api.backend_parking.parkinglot.dto.CreateParkingLotRequest;
 import com.api.backend_parking.parkinglot.dto.ParkingLotResponse;
 import com.api.backend_parking.parkinglot.service.ParkingLotService;
 
+import jakarta.validation.Valid;
+
 import java.util.List;
 import java.util.UUID;
 
@@ -18,7 +20,7 @@ public class ParkingLotController {
     private final ParkingLotService service;
 
     @PostMapping("/admin/parking-lots")
-    public ParkingLotResponse create(@RequestBody CreateParkingLotRequest request) {
+    public ParkingLotResponse create(@Valid @RequestBody CreateParkingLotRequest request) {
         return service.create(request);
     }
 

@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.UUID;
 
 import com.api.backend_parking.session.dto.CreateSessionRequest;
+import com.api.backend_parking.session.dto.ParkingSessionAdminResponse;
 import com.api.backend_parking.session.dto.SessionResponse;
 
 public interface ParkingSessionService {
@@ -29,4 +30,7 @@ public interface ParkingSessionService {
     // SessionResponse requestExit(
     //         UUID sessionId,
     //         String phoneNumber);
+
+
+    List<ParkingSessionAdminResponse> getAllSessions();
 }

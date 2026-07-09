@@ -5,6 +5,7 @@ import org.springframework.web.bind.annotation.*;
 
 import com.api.backend_parking.payment.dto.PaidSessionResponse;
 import com.api.backend_parking.session.dto.CreateSessionRequest;
+import com.api.backend_parking.session.dto.ParkingSessionAdminResponse;
 import com.api.backend_parking.session.dto.SessionResponse;
 import com.api.backend_parking.session.service.ParkingSessionService;
 
@@ -115,5 +116,20 @@ public class ParkingSessionController {
                 authentication.getName());
 
         return ResponseEntity.ok().build();
+    }
+
+    @GetMapping("/admin/sessions")
+    public ResponseEntity<List<ParkingSessionAdminResponse>> getAllSessions() {
+
+        return ResponseEntity.ok(
+                service.getAllSessions());
+    }
+
+       @GetMapping("/admin/payments")
+    public List<PaidSessionResponse> getAllPaidSessions(
+            Authentication authentication) {
+
+        return paymentService.getAllPaidSessions(
+                authentication.getName());
     }
 }

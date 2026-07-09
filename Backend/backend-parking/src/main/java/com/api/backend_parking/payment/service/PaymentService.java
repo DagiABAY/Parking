@@ -14,6 +14,7 @@ public interface PaymentService {
     PaymentResponse pay(String phoneNumber);
 
     List<PaidSessionResponse> getPaidSessions(String phoneNumber);
+    List<PaidSessionResponse> getAllPaidSessions(String phoneNumber);
 
     void confirmExit(UUID paymentId, String phoneNumber);
 }

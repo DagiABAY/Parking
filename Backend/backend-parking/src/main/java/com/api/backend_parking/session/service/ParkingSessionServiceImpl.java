@@ -2,12 +2,16 @@ package com.api.backend_parking.session.service;
 
 import com.api.backend_parking.attendant.model.Attendant;
 import com.api.backend_parking.attendant.repository.AttendantRepository;
+import com.api.backend_parking.audit.model.AuditAction;
+import com.api.backend_parking.audit.model.AuditEntity;
+import com.api.backend_parking.audit.service.AuditService;
 import com.api.backend_parking.exception.BusinessException;
 import com.api.backend_parking.exception.ResourceNotFoundException;
 import com.api.backend_parking.exception.UnauthorizedOperationException;
 import com.api.backend_parking.parkinglot.model.ParkingLot;
 import com.api.backend_parking.parkinglot.repository.ParkingLotRepository;
 import com.api.backend_parking.session.dto.CreateSessionRequest;
+import com.api.backend_parking.session.dto.ParkingSessionAdminResponse;
 import com.api.backend_parking.session.dto.SessionResponse;
 import com.api.backend_parking.session.model.ParkingSession;
 import com.api.backend_parking.session.model.SessionStatus;
@@ -32,6 +36,7 @@ public class ParkingSessionServiceImpl implements ParkingSessionService {
         private final ParkingLotRepository lotRepo;
         private final AttendantRepository attendantRepository;
         private final UserRepository userRepository;
+        private final AuditService auditService;
 
         @Override
         public SessionResponse createEntryRequest(CreateSessionRequest request, String phoneNumber) {
@@ -62,6 +67,14 @@ public class ParkingSessionServiceImpl implements ParkingSessionService {
                                 .build();
 
                 ParkingSession saved = sessionRepo.save(session);
+
+                auditService.log(
+                                AuditAction.CREATE_SESSION,
+                                AuditEntity.PARKING_SESSION,
+                                session.getId(),
+                                String.format(
+                                                "Requested parking session for vehicle '%s'",
+                                                session.getPlateNumber()));
 
                 return map(saved);
         }
@@ -100,6 +113,14 @@ public class ParkingSessionServiceImpl implements ParkingSessionService {
                 sessionRepo.save(session);
                 lotRepo.save(lot);
 
+                auditService.log(
+                                AuditAction.APPROVE_SESSION,
+                                AuditEntity.PARKING_SESSION,
+                                session.getId(),
+                                String.format(
+                                                "Approved parking session for vehicle '%s'",
+                                                session.getPlateNumber()));
+
                 return map(session);
         }
 
@@ -121,6 +142,13 @@ public class ParkingSessionServiceImpl implements ParkingSessionService {
                 }
                 session.setStatus(SessionStatus.REJECTED);
 
+                auditService.log(
+                                AuditAction.REJECT_SESSION,
+                                AuditEntity.USER,
+                                session.getId(),
+                                String.format(
+                                                "Rejected parking session for vehicle '%s'",
+                                                session.getPlateNumber()));
                 return map(sessionRepo.save(session));
         }
 
@@ -298,6 +326,16 @@ public class ParkingSessionServiceImpl implements ParkingSessionService {
         // sessionRepo.save(session));
         // }
 
+        @Override
+        public List<ParkingSessionAdminResponse> getAllSessions() {
+
+                return sessionRepo
+                                .findAllByOrderByCreatedAtDesc()
+                                .stream()
+                                .map(this::mapToAdminResponse)
+                                .toList();
+        }
+
         private SessionResponse map(ParkingSession s) {
                 return SessionResponse.builder()
                                 .id(s.getId())
@@ -312,5 +350,21 @@ public class ParkingSessionServiceImpl implements ParkingSessionService {
                                 .status(s.getStatus())
                                 .build();
 
+        }
+
+        private ParkingSessionAdminResponse mapToAdminResponse(
+                        ParkingSession session) {
+
+                return ParkingSessionAdminResponse.builder()
+                                .id(session.getId())
+                                .plateNumber(session.getPlateNumber())
+                                .driverName(session.getDriver().getFullName())
+                                .driverPhoneNumber(session.getDriver().getPhoneNumber())
+                                .parkingLotName(session.getParkingLot().getName())
+                                .entryTime(session.getEntryTime())
+                                .exitTime(session.getExitTime())
+                                .calculatedFee(session.getCalculatedFee())
+                                .status(session.getStatus())
+                                .build();
         }
 }

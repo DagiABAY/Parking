@@ -19,8 +19,8 @@ public class CreateAttendantRequest {
     @Pattern(regexp = "^09\\d{8}$", message = "Phone number must be in the format 09XXXXXXXX.")
     private String phoneNumber;
 
-    @NotBlank(message = "Password is required.")
-    @Size(min = 4, message = "Password must be at least 4 characters.")
+    // @NotBlank(message = "Password is required.")
+    // @Size(min = 4, message = "Password must be at least 4 characters.")
     private String password;
 
     @NotBlank(message = "Employee code is required.")

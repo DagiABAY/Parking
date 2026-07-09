@@ -60,4 +60,8 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
                         @Param("status") PaymentStatus status,
                         @Param("parkingLotId") UUID parkingLotId);
 
+        List<Payment> findByStatusAndParkingSessionStatus(
+                        PaymentStatus paymentStatus,
+                        SessionStatus sessionStatus);
+
 }

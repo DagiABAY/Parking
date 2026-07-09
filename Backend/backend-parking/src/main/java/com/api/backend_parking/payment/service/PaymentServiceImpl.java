@@ -10,6 +10,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.api.backend_parking.attendant.model.Attendant;
 import com.api.backend_parking.attendant.repository.AttendantRepository;
+import com.api.backend_parking.audit.model.AuditAction;
+import com.api.backend_parking.audit.model.AuditEntity;
+import com.api.backend_parking.audit.service.AuditService;
 import com.api.backend_parking.exception.BusinessException;
 import com.api.backend_parking.exception.DuplicateResourceException;
 import com.api.backend_parking.exception.ResourceNotFoundException;
@@ -39,6 +42,7 @@ public class PaymentServiceImpl implements PaymentService {
         private final PaymentRepository paymentRepository;
         private final AttendantRepository attendantRepository;
         private final ParkingLotRepository parkingLotRepository;
+        private final AuditService auditService;
 
         @Override
         public PaymentPreviewResponse previewPayment(String phoneNumber) {
@@ -108,6 +112,15 @@ public class PaymentServiceImpl implements PaymentService {
 
                 paymentRepository.save(payment);
 
+                auditService.log(
+                                AuditAction.COMPLETE_PAYMENT,
+                                AuditEntity.PAYMENT,
+                                payment.getId(),
+                                String.format(
+                                                "Completed payment for parking session '%s' with amount '%.2f' vehicle '%s'",
+                                                payment.getParkingSession().getId(),
+                                                payment.getAmount(),
+                                                payment.getParkingSession().getPlateNumber()));
                 return PaymentResponse.builder()
                                 .id(payment.getId())
                                 .amount(payment.getAmount())
@@ -122,7 +135,7 @@ public class PaymentServiceImpl implements PaymentService {
 
                 Attendant attendant = attendantRepository
                                 .findByUserPhoneNumber(phoneNumber)
-                                .orElseThrow(() -> new ResourceNotFoundException("Attendant not found"));
+                                .orElseThrow(() -> new UnauthorizedOperationException("Attendant not found"));
 
                 return paymentRepository
                                 .findByStatusAndParkingSessionStatusAndParkingSessionParkingLotId(
@@ -181,8 +194,31 @@ public class PaymentServiceImpl implements PaymentService {
                 sessionRepository.save(session);
 
                 parkingLotRepository.save(lot);
+
+                auditService.log(
+                                AuditAction.CONFIRM_EXIT,
+                                AuditEntity.PAYMENT,
+                                payment.getId(),
+                                String.format(
+                                                "Confirmed exit for parking session '%s' with vehicle '%s'",
+                                                session.getId(),
+                                                session.getPlateNumber()));
         }
 
+
+     @Override
+        public List<PaidSessionResponse> getAllPaidSessions(String phoneNumber) {
+
+
+                return paymentRepository
+                                .findByStatusAndParkingSessionStatus(
+                                                PaymentStatus.PAID,
+                                                SessionStatus.COMPLETED)
+                                .stream()
+                                .map(this::mapPaidSession)
+                                .toList();
+        }
+        
         private PaidSessionResponse mapPaidSession(Payment payment) {
 
                 ParkingSession session = payment.getParkingSession();

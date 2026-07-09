@@ -5,6 +5,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.api.backend_parking.audit.model.AuditAction;
+import com.api.backend_parking.audit.model.AuditEntity;
+import com.api.backend_parking.audit.service.AuditService;
 import com.api.backend_parking.auth.dto.CreateUserRequest;
 import com.api.backend_parking.exception.BusinessException;
 import com.api.backend_parking.user.model.User;
@@ -18,7 +21,7 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
-
+    private final AuditService auditService;
     public User createUser(CreateUserRequest request) {
 
         if (userRepository.existsByPhoneNumber(request.getPhoneNumber())) {

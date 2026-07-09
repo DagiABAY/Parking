@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestController
+@CrossOrigin(origins = "*", allowedHeaders = "*")
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
 public class AuthController {
@@ -52,6 +53,8 @@ public class AuthController {
         })
         @PostMapping("/login")
         public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
+                System.out.println("LOGIN CONTROLLER");
+
                 try {
                         authenticationManager.authenticate(
                                         new UsernamePasswordAuthenticationToken(request.getPhoneNumber(),

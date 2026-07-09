@@ -11,6 +11,7 @@ public class ParkingLotResponse {
 
     private UUID id;
     private String name;
+    private String code;
     private String location;
     private Double latitude;
     private Double longitude;

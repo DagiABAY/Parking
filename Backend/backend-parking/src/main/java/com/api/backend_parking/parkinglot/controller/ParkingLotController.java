@@ -29,6 +29,11 @@ public class ParkingLotController {
         return service.getAll();
     }
 
+   @GetMapping("/driver/parking-lots")
+    public List<ParkingLotResponse> getAllForDriver() {
+        return service.getAll();
+    }
+
     @GetMapping("/admin/parking-lots/{id}")
     public ParkingLotResponse getById(@PathVariable UUID id) {
         return service.getById(id);

@@ -79,7 +79,7 @@ export default function ParkingLotsPage() {
           </Typography>
         </Box>
         <Button startIcon={<AddRoundedIcon />} variant="contained" onClick={openAddDialog}>
-          Add Parking Lot
+          New Parking Lot
         </Button>
       </Stack>
 
@@ -119,7 +119,7 @@ export default function ParkingLotsPage() {
             action={
               !searchTerm && (
                 <Button startIcon={<AddRoundedIcon />} variant="contained" onClick={openAddDialog}>
-                  Add Parking Lot
+                 New Parking Lot 
                 </Button>
               )
             }

@@ -1,11 +1,11 @@
 import SpaceDashboardRoundedIcon from '@mui/icons-material/SpaceDashboardRounded';
 import LocalParkingRoundedIcon from '@mui/icons-material/LocalParkingRounded';
-// import HistoryRoundedIcon from '@mui/icons-material/HistoryRoundedIcon';
-
+import ReceiptLongRoundedIcon from '@mui/icons-material/ReceiptLongRounded';
 
 import BadgeRoundedIcon from '@mui/icons-material/BadgeRounded';
 import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded';
 import PaymentRoundedIcon from '@mui/icons-material/PaymentRounded';
+import AssessmentRoundedIcon from '@mui/icons-material/AssessmentRounded';
 import { ROUTES } from './routes';
 
 /**
@@ -22,6 +22,9 @@ export const NAV_ITEMS = [
   { label: 'Sessions', icon: HistoryRoundedIcon, path: ROUTES.SESSIONS },
   { label: 'Attendants', icon: BadgeRoundedIcon, path: ROUTES.ATTENDANTS },
   { label: 'Payments', icon: PaymentRoundedIcon, path: ROUTES.PAYMENTS },
+  { label: 'Reports', icon: AssessmentRoundedIcon, path: ROUTES.REPORTS },
+  { label: 'Audit Logs', icon: ReceiptLongRoundedIcon, path: ROUTES.AUDIT_LOGS },
+
 
 ];
 

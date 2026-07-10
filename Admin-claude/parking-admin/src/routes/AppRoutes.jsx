@@ -10,6 +10,8 @@ import SessionsPage from "../pages/sessions/SessionsPage";
 import PaymentsPage from "../pages/payments/PaymentsPage";
 
 import { ROUTES } from "../constants/routes";
+import ReportsPage from "../pages/reports/ReportsPage";
+import AuditLogsPage from "../pages/audit-logs/AuditLogsPage.";
 
 export default function AppRoutes() {
   return (
@@ -24,7 +26,10 @@ export default function AppRoutes() {
           <Route path={ROUTES.PARKING_LOTS} element={<ParkingLotsPage />} />
           <Route path={ROUTES.ATTENDANTS} element={<AttendantsPage />} />
           <Route path={ROUTES.SESSIONS} element={<SessionsPage />} />
-           <Route path={ROUTES.PAYMENTS} element={<PaymentsPage />} />
+          <Route path={ROUTES.PAYMENTS} element={<PaymentsPage />} />
+          <Route path={ROUTES.REPORTS} element={<ReportsPage />} />
+          <Route path={ROUTES.AUDIT_LOGS} element={<AuditLogsPage />} />
+
           {/* Sessions, Payments, Reports, Audit Logs and Settings routes
               are added here in later steps. */}
         </Route>

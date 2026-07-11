@@ -3,7 +3,10 @@ import 'package:provider/provider.dart';
 import 'core/constants/app_constants.dart';
 import 'core/theme/app_theme.dart';
 import 'providers/auth_provider.dart';
+import 'providers/history_provider.dart';
 import 'providers/parking_provider.dart';
+import 'providers/payment_provider.dart';
+import 'providers/session_provider.dart';
 import 'routes/app_router.dart';
 
 void main() {
@@ -19,6 +22,9 @@ class ParkingDriverApp extends StatelessWidget {
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(create: (_) => ParkingProvider()),
+        ChangeNotifierProvider(create: (_) => SessionProvider()),
+        ChangeNotifierProvider(create: (_) => PaymentProvider()),
+        ChangeNotifierProvider(create: (_) => HistoryProvider()),
       ],
       child: MaterialApp(
         title: AppStrings.appName,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../models/parking_lot_model.dart';
 import '../../widgets/primary_button.dart';
+import '../../widgets/start_parking_sheet.dart';
 
 class ParkingLotDetailsScreen extends StatelessWidget {
   final ParkingLot lot;
@@ -37,12 +38,7 @@ class ParkingLotDetailsScreen extends StatelessWidget {
   }
 
   void _handleStartParking(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Parking sessions are coming in the next phase.'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    showStartParkingSheet(context, lot);
   }
 }
 

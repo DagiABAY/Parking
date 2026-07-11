@@ -8,6 +8,11 @@ class ApiConstants {
   static const String login = '/auth/login';
   static const String register = '/auth/register';
   static const String parkingLots = '/driver/parking-lots';
+  static const String sessions = '/driver/sessions/entry';
+  static const String currentSession = '/driver/sessions/current';
+  static const String paymentPreview = '/driver/payments/preview';
+  static const String pay = '/driver/payments/pay';
+  static const String sessionHistory = '/driver/sessions/history';
 
   static const Duration connectTimeout = Duration(seconds: 15);
   static const Duration receiveTimeout = Duration(seconds: 15);

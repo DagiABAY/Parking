@@ -1,10 +1,16 @@
 import 'package:flutter/material.dart';
+import '../models/parking_history_model.dart';
 import '../models/parking_lot_model.dart';
 import '../screens/auth/login_screen.dart';
 import '../screens/auth/register_screen.dart';
+import '../screens/history/parking_history_details_screen.dart';
+import '../screens/history/parking_history_screen.dart';
 import '../screens/home/home_screen.dart';
 import '../screens/parking/parking_lot_details_screen.dart';
 import '../screens/parking/parking_lots_screen.dart';
+import '../screens/payment/payment_preview_screen.dart';
+import '../screens/payment/payment_success_screen.dart';
+import '../screens/session/active_session_screen.dart';
 import '../screens/splash/splash_screen.dart';
 
 class AppRoutes {
@@ -16,6 +22,11 @@ class AppRoutes {
   static const String home = '/home';
   static const String parkingLots = '/parking-lots';
   static const String parkingLotDetails = '/parking-lots/details';
+  static const String activeSession = '/session/active';
+  static const String paymentPreview = '/payment/preview';
+  static const String paymentSuccess = '/payment/success';
+  static const String parkingHistory = '/history';
+  static const String parkingHistoryDetails = '/history/details';
 }
 
 class AppRouter {
@@ -36,6 +47,17 @@ class AppRouter {
       case AppRoutes.parkingLotDetails:
         final lot = settings.arguments as ParkingLot;
         return _buildRoute(ParkingLotDetailsScreen(lot: lot), settings);
+      case AppRoutes.activeSession:
+        return _buildRoute(const ActiveSessionScreen(), settings);
+      case AppRoutes.paymentPreview:
+        return _buildRoute(const PaymentPreviewScreen(), settings);
+      case AppRoutes.paymentSuccess:
+        return _buildRoute(const PaymentSuccessScreen(), settings);
+      case AppRoutes.parkingHistory:
+        return _buildRoute(const ParkingHistoryScreen(), settings);
+      case AppRoutes.parkingHistoryDetails:
+        final entry = settings.arguments as ParkingHistory;
+        return _buildRoute(ParkingHistoryDetailsScreen(entry: entry), settings);
       default:
         return _buildRoute(
           Scaffold(

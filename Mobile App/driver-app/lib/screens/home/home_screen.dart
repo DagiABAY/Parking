@@ -2,11 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../models/parking_lot_model.dart';
+import '../../models/parking_session_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/parking_provider.dart';
+import '../../providers/session_provider.dart';
 import '../../routes/app_router.dart';
 import '../../widgets/error_state_widget.dart';
 import '../../widgets/parking_lot_card.dart';
+import '../../widgets/session_status_chip.dart';
 import '../../widgets/skeleton_loader.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -22,6 +25,7 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<ParkingProvider>().loadParkingLots();
+      context.read<SessionProvider>().loadCurrentSession();
     });
   }
 
@@ -29,6 +33,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final authProvider = context.watch<AuthProvider>();
     final parkingProvider = context.watch<ParkingProvider>();
+    final sessionProvider = context.watch<SessionProvider>();
     final driverName = authProvider.currentUser?.fullName;
     final greetingName = (driverName == null || driverName.isEmpty) ? 'Driver' : driverName;
 
@@ -36,7 +41,10 @@ class _HomeScreenState extends State<HomeScreen> {
       body: SafeArea(
         child: RefreshIndicator(
           color: AppColors.primary,
-          onRefresh: () => context.read<ParkingProvider>().refresh(),
+          onRefresh: () => Future.wait([
+            context.read<ParkingProvider>().refresh(),
+            context.read<SessionProvider>().refresh(),
+          ]),
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
             children: [
@@ -76,6 +84,25 @@ class _HomeScreenState extends State<HomeScreen> {
                   const SizedBox(width: 10),
                   InkWell(
                     borderRadius: BorderRadius.circular(14),
+                    onTap: () => Navigator.of(context).pushNamed(AppRoutes.parkingHistory),
+                    child: Container(
+                      height: 46,
+                      width: 46,
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: const Icon(
+                        Icons.receipt_long_outlined,
+                        color: AppColors.textPrimary,
+                        size: 20,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(14),
                     onTap: () async {
                       await context.read<AuthProvider>().logout();
                       if (context.mounted) {
@@ -102,7 +129,10 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 24),
               _ActiveSessionCard(
+                isLoading: sessionProvider.isLoading,
+                session: sessionProvider.currentSession,
                 onBrowse: () => Navigator.of(context).pushNamed(AppRoutes.parkingLots),
+                onViewSession: () => Navigator.of(context).pushNamed(AppRoutes.activeSession),
               ),
               const SizedBox(height: 28),
               Row(
@@ -178,12 +208,113 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 class _ActiveSessionCard extends StatelessWidget {
+  final bool isLoading;
+  final ParkingSession? session;
   final VoidCallback onBrowse;
+  final VoidCallback onViewSession;
 
-  const _ActiveSessionCard({required this.onBrowse});
+  const _ActiveSessionCard({
+    required this.isLoading,
+    required this.session,
+    required this.onBrowse,
+    required this.onViewSession,
+  });
 
   @override
   Widget build(BuildContext context) {
+    if (isLoading && session == null) {
+      return const SkeletonBox(
+        height: 220,
+        borderRadius: BorderRadius.all(Radius.circular(22)),
+      );
+    }
+
+    if (session != null) {
+      return _buildActiveCard(context, session!);
+    }
+
+    return _buildEmptyCard(context);
+  }
+
+  Widget _buildActiveCard(BuildContext context, ParkingSession session) {
+    return Material(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(22),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(22),
+        onTap: onViewSession,
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: AppColors.border),
+            boxShadow: const [
+              BoxShadow(color: AppColors.shadow, blurRadius: 16, offset: Offset(0, 6)),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('Current Session', style: Theme.of(context).textTheme.titleMedium),
+                  SessionStatusChip(status: session.status),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Container(
+                    height: 44,
+                    width: 44,
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryLight,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(Icons.local_parking_rounded, color: AppColors.primary),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          session.parkingLotName,
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          session.plateNumber,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: AppColors.textSecondary),
+                ],
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton(
+                  onPressed: onViewSession,
+                  child: const Text('View Session'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyCard(BuildContext context) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(24),

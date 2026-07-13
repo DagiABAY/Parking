@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../models/parking_history_model.dart';
-import '../../models/parking_session_model.dart';
-import '../../widgets/session_status_chip.dart';
 
 class ParkingHistoryDetailsScreen extends StatelessWidget {
   final ParkingHistory entry;
@@ -11,9 +9,31 @@ class ParkingHistoryDetailsScreen extends StatelessWidget {
 
   String _formatDateTime(DateTime? time) {
     if (time == null) return '—';
-    final hour = time.hour.toString().padLeft(2, '0');
+
+    const months = [
+      '',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+
+    final hour =
+        time.hour > 12 ? time.hour - 12 : (time.hour == 0 ? 12 : time.hour);
+
     final minute = time.minute.toString().padLeft(2, '0');
-    return '${time.day}/${time.month}/${time.year} · $hour:$minute';
+
+    final period = time.hour >= 12 ? 'PM' : 'AM';
+
+    return '${time.day} ${months[time.month]} ${time.year}\n$hour:$minute $period';
   }
 
   @override
@@ -30,6 +50,14 @@ class ParkingHistoryDetailsScreen extends StatelessWidget {
               _buildReceiptCard(context),
               const SizedBox(height: 20),
               _buildSessionIdCard(context),
+              const SizedBox(height: 16),
+              Center(
+                child: Text(
+                  "Thank you for using our parking service.",
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
             ],
           ),
         ),
@@ -44,8 +72,13 @@ class ParkingHistoryDetailsScreen extends StatelessWidget {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: AppColors.border),
-        boxShadow: const [
-          BoxShadow(color: AppColors.shadow, blurRadius: 20, offset: Offset(0, 8)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(.05),
+            blurRadius: 24,
+            spreadRadius: -4,
+            offset: const Offset(0, 10),
+          ),
         ],
       ),
       child: Column(
@@ -55,14 +88,26 @@ class ParkingHistoryDetailsScreen extends StatelessWidget {
             child: Column(
               children: [
                 Container(
-                  height: 56,
-                  width: 56,
+                  height: 70,
+                  width: 70,
                   decoration: BoxDecoration(
-                    color: AppColors.primaryLight,
-                    borderRadius: BorderRadius.circular(16),
+                    color: Colors.green.shade50,
+                    borderRadius: BorderRadius.circular(20),
                   ),
-                  child: const Icon(Icons.local_parking_rounded, color: AppColors.primary, size: 28),
+                  child: Icon(
+                    Icons.check_circle_rounded,
+                    color: Colors.green.shade700,
+                    size: 38,
+                  ),
                 ),
+                const SizedBox(height: 12),
+                Text(
+                  'Payment Successful',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                ),
+                const SizedBox(height: 6),
                 const SizedBox(height: 16),
                 Text(
                   entry.parkingLotName,
@@ -75,8 +120,9 @@ class ParkingHistoryDetailsScreen extends StatelessWidget {
                   style: Theme.of(context).textTheme.bodySmall,
                   textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: 16),
-                SessionStatusChip(status: ParkingSessionStatusX.fromString(entry.status)),
+                // const SizedBox(height: 16),
+                // SessionStatusChip(
+                //     status: ParkingSessionStatusX.fromString(entry.status)),
                 const SizedBox(height: 20),
                 Text(
                   'Total paid',
@@ -87,7 +133,9 @@ class ParkingHistoryDetailsScreen extends StatelessWidget {
                   '${entry.calculatedFee.toStringAsFixed(2)} ETB',
                   style: Theme.of(context).textTheme.displayLarge?.copyWith(
                         color: AppColors.primary,
-                        fontSize: 36,
+                        fontSize: 42,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: -.5,
                       ),
                 ),
               ],
@@ -100,11 +148,15 @@ class ParkingHistoryDetailsScreen extends StatelessWidget {
               children: [
                 _ReceiptRow(label: 'Vehicle plate', value: entry.plateNumber),
                 const SizedBox(height: 14),
-                _ReceiptRow(label: 'Entry time', value: _formatDateTime(entry.entryTime)),
+                _ReceiptRow(
+                    label: 'Entry time',
+                    value: _formatDateTime(entry.entryTime)),
                 const SizedBox(height: 14),
-                _ReceiptRow(label: 'Exit time', value: _formatDateTime(entry.exitTime)),
+                _ReceiptRow(
+                    label: 'Exit time', value: _formatDateTime(entry.exitTime)),
                 const SizedBox(height: 14),
-                _ReceiptRow(label: 'Parking duration', value: entry.formattedDuration),
+                _ReceiptRow(
+                    label: 'Parking duration', value: entry.formattedDuration),
                 const SizedBox(height: 14),
                 _ReceiptRow(
                   label: 'Hourly rate',
@@ -129,17 +181,17 @@ class ParkingHistoryDetailsScreen extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.confirmation_number_outlined, size: 18, color: AppColors.textSecondary),
+          const Icon(Icons.confirmation_number_outlined,
+              size: 18, color: AppColors.textSecondary),
           const SizedBox(width: 10),
           Expanded(
-            child: Text('Session ID', style: Theme.of(context).textTheme.bodySmall),
+            child: Text('Session ID',
+                style: Theme.of(context).textTheme.bodySmall),
           ),
           Text(
             entry.id,
-            style: Theme.of(context)
-                .textTheme
-                .bodySmall
-                ?.copyWith(fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                fontWeight: FontWeight.w700, color: AppColors.textPrimary),
           ),
         ],
       ),
@@ -161,10 +213,8 @@ class _ReceiptRow extends StatelessWidget {
         Text(label, style: Theme.of(context).textTheme.bodySmall),
         Text(
           value,
-          style: Theme.of(context)
-              .textTheme
-              .bodyMedium
-              ?.copyWith(fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              fontWeight: FontWeight.w700, color: AppColors.textPrimary),
         ),
       ],
     );

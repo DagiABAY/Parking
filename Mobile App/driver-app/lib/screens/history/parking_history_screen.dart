@@ -64,7 +64,8 @@ class _ParkingHistoryScreenState extends State<ParkingHistoryScreen> {
           SizedBox(
             height: MediaQuery.of(context).size.height * 0.7,
             child: ErrorStateWidget(
-              message: provider.errorMessage ?? 'Could not load your parking history.',
+              message: provider.errorMessage ??
+                  'Could not load your parking history.',
               onRetry: () => provider.loadHistory(),
             ),
           ),
@@ -116,9 +117,31 @@ class _HistoryCard extends StatelessWidget {
 
   String _formatDateTime(DateTime? time) {
     if (time == null) return '—';
-    final hour = time.hour.toString().padLeft(2, '0');
+
+    const months = [
+      '',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+
+    final hour =
+        time.hour > 12 ? time.hour - 12 : (time.hour == 0 ? 12 : time.hour);
+
     final minute = time.minute.toString().padLeft(2, '0');
-    return '${time.day}/${time.month}/${time.year} · $hour:$minute';
+
+    final period = time.hour >= 12 ? 'PM' : 'AM';
+
+    return '${time.day} ${months[time.month]} ${time.year}\n$hour:$minute $period';
   }
 
   @override
@@ -131,12 +154,17 @@ class _HistoryCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         child: Container(
           width: double.infinity,
-          padding: const EdgeInsets.all(18),
+          padding: const EdgeInsets.all(22),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(22),
             border: Border.all(color: AppColors.border),
-            boxShadow: const [
-              BoxShadow(color: AppColors.shadow, blurRadius: 14, offset: Offset(0, 5)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(.05),
+                blurRadius: 20,
+                spreadRadius: -4,
+                offset: const Offset(0, 8),
+              ),
             ],
           ),
           child: Column(
@@ -152,20 +180,44 @@ class _HistoryCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  SessionStatusChip(status: ParkingSessionStatusX.fromString(entry.status)),
+                  SessionStatusChip(
+                      status: ParkingSessionStatusX.fromString(entry.status),
+                      // backgroundColor: Colors.green,
+                      textColor: Colors.green.shade700),
                 ],
               ),
               const SizedBox(height: 6),
               Row(
                 children: [
-                  const Icon(Icons.directions_car_outlined, size: 14, color: AppColors.textSecondary),
+                  const Icon(
+                    Icons.location_on_outlined,
+                    size: 14,
+                    color: AppColors.textSecondary,
+                  ),
                   const SizedBox(width: 4),
-                  Text(entry.plateNumber, style: Theme.of(context).textTheme.bodySmall),
+                  Expanded(
+                    child: Text(
+                      entry.parkingLotLocation,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  const Icon(Icons.directions_car_outlined,
+                      size: 14, color: AppColors.textSecondary),
+                  const SizedBox(width: 4),
+                  Text(entry.plateNumber,
+                      style: Theme.of(context).textTheme.bodySmall),
                 ],
               ),
               const SizedBox(height: 16),
-              const Divider(),
-              const SizedBox(height: 12),
+              // const Divider(),
+              const SizedBox(height: 18),
               Row(
                 children: [
                   Expanded(
@@ -186,27 +238,48 @@ class _HistoryCard extends StatelessWidget {
               ),
               const SizedBox(height: 14),
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                // mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      const Icon(Icons.timer_outlined, size: 15, color: AppColors.textSecondary),
-                      const SizedBox(width: 4),
-                      Text(
-                        entry.formattedDuration,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.textPrimary,
-                            ),
-                      ),
-                    ],
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.orange.shade50,
+                      borderRadius: BorderRadius.circular(30),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.timer_outlined,
+                          size: 14,
+                          color: Colors.orange.shade700,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          entry.formattedDuration,
+                          style: TextStyle(
+                            color: Colors.orange.shade700,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
+                  const Spacer(),
                   Text(
                     '${entry.calculatedFee.toStringAsFixed(2)} ETB',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
                           color: AppColors.primary,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.bold,
                         ),
+                  ),
+                  const SizedBox(width: 6),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    color: AppColors.textSecondary,
                   ),
                 ],
               ),
@@ -223,7 +296,8 @@ class _MiniDetail extends StatelessWidget {
   final String label;
   final String value;
 
-  const _MiniDetail({required this.icon, required this.label, required this.value});
+  const _MiniDetail(
+      {required this.icon, required this.label, required this.value});
 
   @override
   Widget build(BuildContext context) {
@@ -240,10 +314,8 @@ class _MiniDetail extends StatelessWidget {
         const SizedBox(height: 2),
         Text(
           value,
-          style: Theme.of(context)
-              .textTheme
-              .bodySmall
-              ?.copyWith(fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              fontWeight: FontWeight.w600, color: AppColors.textPrimary),
         ),
       ],
     );
@@ -271,9 +343,13 @@ class _HistoryCardSkeleton extends StatelessWidget {
           const SizedBox(height: 18),
           Row(
             children: [
-              Expanded(child: SkeletonBox(height: 28, borderRadius: BorderRadius.circular(8))),
+              Expanded(
+                  child: SkeletonBox(
+                      height: 28, borderRadius: BorderRadius.circular(8))),
               const SizedBox(width: 12),
-              Expanded(child: SkeletonBox(height: 28, borderRadius: BorderRadius.circular(8))),
+              Expanded(
+                  child: SkeletonBox(
+                      height: 28, borderRadius: BorderRadius.circular(8))),
             ],
           ),
         ],

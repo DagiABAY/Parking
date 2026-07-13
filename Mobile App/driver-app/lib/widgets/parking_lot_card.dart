@@ -24,22 +24,23 @@ class ParkingLotCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(24),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(24),
         child: Container(
           width: compact ? 240 : double.infinity,
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(24),
             border: Border.all(color: AppColors.border),
-            boxShadow: const [
+            boxShadow: [
               BoxShadow(
-                color: AppColors.shadow,
-                blurRadius: 16,
-                offset: Offset(0, 6),
-              ),
+                color: Colors.black.withOpacity(.05),
+                blurRadius: 24,
+                spreadRadius: -4,
+                offset: const Offset(0, 10),
+              )
             ],
           ),
           child: Column(
@@ -47,25 +48,23 @@ class ParkingLotCard extends StatelessWidget {
             children: [
               Row(
                 children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryLight,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: const Icon(
+                      Icons.local_parking_rounded,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       lot.name,
-                      style: Theme.of(context).textTheme.titleMedium,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryLight,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      lot.code,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: AppColors.primary,
-                            fontWeight: FontWeight.w700,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
                           ),
                     ),
                   ),
@@ -74,16 +73,21 @@ class ParkingLotCard extends StatelessWidget {
               const SizedBox(height: 6),
               Row(
                 children: [
-                  const Icon(Icons.location_on_outlined, size: 15, color: AppColors.textSecondary),
+                  const Icon(Icons.location_on_outlined,
+                      size: 15, color: AppColors.textSecondary),
                   const SizedBox(width: 4),
                   Expanded(
-                    child: Text(
-                      lot.location,
-                      style: Theme.of(context).textTheme.bodySmall,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
+                      child: Row(
+                    children: [
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          lot.location,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  )),
                 ],
               ),
               const SizedBox(height: 16),
@@ -98,46 +102,104 @@ class ParkingLotCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 6),
-                  Text(
-                    '${lot.availableSpaces}/${lot.totalSpaces} spaces',
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodySmall
-                        ?.copyWith(fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.green.shade50,
+                      borderRadius: BorderRadius.circular(30),
+                    ),
+                    child: Text(
+                      "${lot.availableSpaces} Left",
+                      style: TextStyle(
+                        color: Colors.green.shade700,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                   ),
-                  const Spacer(),
-                  Text(
-                    '${lot.hourlyRate.toStringAsFixed(0)} ETB/hr',
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodySmall
-                        ?.copyWith(fontWeight: FontWeight.w700, color: AppColors.primary),
-                  ),
+                  // const Spacer(),
+                  // Text(
+                  //   '${lot.hourlyRate.toStringAsFixed(0)} ETB/hr',
+                  //   style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  //       fontWeight: FontWeight.w700, color: AppColors.primary),
+                  // ),
                 ],
               ),
+              Row(children: [
+                Container(
+                  // padding: EdgeInsets.symmetric(
+                  //   horizontal: 10,
+                  //   vertical: 6,
+                  // ),
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryLight,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.payments_outlined,
+                        size: 16,
+                        color: AppColors.primary,
+                      ),
+                      SizedBox(width: 4),
+                      Text(
+                        "${lot.hourlyRate.toStringAsFixed(0)} ETB/hr",
+                        style: TextStyle(
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      )
+                    ],
+                  ),
+                ),
+                const Spacer(),
+                Container(
+                  decoration: BoxDecoration(
+                    color: AppColors.primary,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Padding(
+                    padding: EdgeInsets.all(8),
+                    child: Icon(
+                      Icons.arrow_forward_rounded,
+                      color: Colors.white,
+                      size: 18,
+                    ),
+                  ),
+                )
+              ]),
               if (!compact) ...[
                 const SizedBox(height: 14),
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(
+                    '${lot.occupancyPercent.toStringAsFixed(0)}% Occupied',
+                  ),
+                  SizedBox(height: 6),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(20),
+                    child: LinearProgressIndicator(
+                      value: lot.occupancy,
+                      minHeight: 8,
+                      backgroundColor: Colors.grey.shade200,
+                      valueColor: AlwaysStoppedAnimation(AppColors.primary),
+                    ),
+                  )
+                ]),
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      '${lot.occupancyPercent.toStringAsFixed(0)}% occupied',
-                      style: Theme.of(context).textTheme.bodySmall,
+                      'View details',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w700,
+                          ),
                     ),
-                    Row(
-                      children: [
-                        Text(
-                          'View details',
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                color: AppColors.primary,
-                                fontWeight: FontWeight.w700,
-                              ),
-                        ),
-                        const SizedBox(width: 2),
-                        const Icon(Icons.arrow_forward_ios_rounded,
-                            size: 12, color: AppColors.primary),
-                      ],
-                    ),
+                    const SizedBox(width: 2),
+                    const Icon(Icons.arrow_forward_ios_rounded,
+                        size: 12, color: AppColors.primary),
                   ],
                 ),
               ],

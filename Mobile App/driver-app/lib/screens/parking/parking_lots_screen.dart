@@ -40,25 +40,61 @@ class _ParkingLotsScreenState extends State<ParkingLotsScreen> {
     final provider = context.watch<ParkingProvider>();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Parking Lots')),
+      appBar: AppBar(
+        elevation: 0,
+        centerTitle: false,
+        title: const Text(
+          'Find Parking',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+      ),
       body: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+          padding: const EdgeInsets.fromLTRB(
+            24,
+            10,
+            24,
+            0,
+          ),
           child: Column(
             children: [
               const SizedBox(height: 8),
               TextField(
                 controller: _searchController,
-                onChanged: (value) => provider.search(value),
-                decoration: const InputDecoration(
-                  hintText: 'Search by name, location, or code',
-                  prefixIcon: Icon(Icons.search_rounded, color: AppColors.textSecondary),
+                onChanged: provider.search,
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  hintText: "Search parking lots...",
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  suffixIcon: provider.searchQuery.isNotEmpty
+                      ? IconButton(
+                          icon: const Icon(Icons.close_rounded),
+                          onPressed: () {
+                            _searchController.clear();
+                            provider.search('');
+                          },
+                        )
+                      : null,
+                  filled: true,
+                  fillColor: AppColors.surface,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(24),
+                    borderSide: BorderSide.none,
+                  ),
                 ),
+              ),
+              const SizedBox(height: 18),
+              Text(
+                "${provider.parkingLots.length} Parking Lots Available",
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: AppColors.textSecondary,
+                      fontWeight: FontWeight.w600,
+                    ),
               ),
               const SizedBox(height: 16),
               Expanded(
-                child: RefreshIndicator(
+                child: RefreshIndicator.adaptive(
                   color: AppColors.primary,
                   onRefresh: () => provider.refresh(),
                   child: _buildBody(provider),
@@ -106,7 +142,9 @@ class _ParkingLotsScreenState extends State<ParkingLotsScreen> {
             height: MediaQuery.of(context).size.height * 0.6,
             child: EmptyStateWidget(
               icon: Icons.local_parking_rounded,
-              title: provider.searchQuery.isEmpty ? 'No parking lots yet' : 'No matches found',
+              title: provider.searchQuery.isEmpty
+                  ? 'No parking lots yet'
+                  : 'Try another parking name or location.',
               message: provider.searchQuery.isEmpty
                   ? 'Check back soon — new parking lots will show up here.'
                   : 'Try a different name, location, or code.',

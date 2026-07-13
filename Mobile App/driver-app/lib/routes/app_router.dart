@@ -5,11 +5,12 @@ import '../screens/auth/login_screen.dart';
 import '../screens/auth/register_screen.dart';
 import '../screens/history/parking_history_details_screen.dart';
 import '../screens/history/parking_history_screen.dart';
-import '../screens/home/home_screen.dart';
+import '../screens/main/main_navigation_screen.dart';
 import '../screens/parking/parking_lot_details_screen.dart';
 import '../screens/parking/parking_lots_screen.dart';
 import '../screens/payment/payment_preview_screen.dart';
 import '../screens/payment/payment_success_screen.dart';
+import '../screens/profile/about_screen.dart';
 import '../screens/session/active_session_screen.dart';
 import '../screens/splash/splash_screen.dart';
 
@@ -27,6 +28,7 @@ class AppRoutes {
   static const String paymentSuccess = '/payment/success';
   static const String parkingHistory = '/history';
   static const String parkingHistoryDetails = '/history/details';
+  static const String about = '/profile/about';
 }
 
 class AppRouter {
@@ -41,7 +43,7 @@ class AppRouter {
       case AppRoutes.register:
         return _buildRoute(const RegisterScreen(), settings);
       case AppRoutes.home:
-        return _buildRoute(const HomeScreen(), settings);
+        return _buildRoute(const MainNavigationScreen(), settings);
       case AppRoutes.parkingLots:
         return _buildRoute(const ParkingLotsScreen(), settings);
       case AppRoutes.parkingLotDetails:
@@ -58,6 +60,8 @@ class AppRouter {
       case AppRoutes.parkingHistoryDetails:
         final entry = settings.arguments as ParkingHistory;
         return _buildRoute(ParkingHistoryDetailsScreen(entry: entry), settings);
+      case AppRoutes.about:
+        return _buildRoute(const AboutScreen(), settings);
       default:
         return _buildRoute(
           Scaffold(

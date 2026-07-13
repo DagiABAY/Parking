@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme/app_colors.dart';
+import '../../models/parking_lot_model.dart';
 import '../../models/parking_session_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/parking_provider.dart';
@@ -34,7 +35,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final parkingProvider = context.watch<ParkingProvider>();
     final sessionProvider = context.watch<SessionProvider>();
     final driverName = authProvider.currentUser?.fullName;
-    final greetingName = (driverName == null || driverName.isEmpty) ? 'Driver' : driverName;
+    final greetingName =
+        (driverName == null || driverName.isEmpty) ? 'Driver' : driverName;
 
     return Scaffold(
       body: SafeArea(
@@ -45,109 +47,125 @@ class _HomeScreenState extends State<HomeScreen> {
             context.read<SessionProvider>().refresh(),
           ]),
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+            padding: const EdgeInsets.fromLTRB(24, 18, 24, 28),
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+              Container(
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      AppColors.primary,
+                      AppColors.primary.withOpacity(.82),
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(28),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
                       children: [
-                        Text(
-                          'Hello, $greetingName',
-                          style: Theme.of(context).textTheme.headlineMedium,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Where are you parking today?',
-                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                color: AppColors.textSecondary,
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                greeting(),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodyMedium
+                                    ?.copyWith(color: Colors.white70),
                               ),
+                              const SizedBox(height: 6),
+                              Text(
+                                greetingName,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .headlineMedium
+                                    ?.copyWith(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                "Find a nearby parking lot and start your journey.",
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodyMedium
+                                    ?.copyWith(color: Colors.white70),
+                              ),
+                            ],
+                          ),
                         ),
+                        Container(
+                          height: 52,
+                          width: 52,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(.15),
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: const Icon(
+                            Icons.notifications_none_rounded,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        // InkWell(
+                        //   borderRadius: BorderRadius.circular(16),
+                        //   onTap: () => Navigator.pushNamed(
+                        //     context,
+                        //     AppRoutes.parkingHistory,
+                        //   ),
+                        //   child: Container(
+                        //     height: 52,
+                        //     width: 52,
+                        //     decoration: BoxDecoration(
+                        //       color: Colors.white.withOpacity(.15),
+                        //       borderRadius: BorderRadius.circular(16),
+                        //     ),
+                        //     child: const Icon(
+                        //       Icons.receipt_long_outlined,
+                        //       color: Colors.white,
+                        //     ),
+                        //   ),
+                        // ),
                       ],
                     ),
-                  ),
-                  Container(
-                    height: 46,
-                    width: 46,
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: AppColors.border),
-                    ),
-                    child: const Icon(
-                      Icons.notifications_none_rounded,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  InkWell(
-                    borderRadius: BorderRadius.circular(14),
-                    onTap: () => Navigator.of(context).pushNamed(AppRoutes.parkingHistory),
-                    child: Container(
-                      height: 46,
-                      width: 46,
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: AppColors.border),
-                      ),
-                      child: const Icon(
-                        Icons.receipt_long_outlined,
-                        color: AppColors.textPrimary,
-                        size: 20,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  InkWell(
-                    borderRadius: BorderRadius.circular(14),
-                    onTap: () async {
-                      await context.read<AuthProvider>().logout();
-                      if (context.mounted) {
-                        Navigator.of(context)
-                            .pushNamedAndRemoveUntil(AppRoutes.login, (route) => false);
-                      }
-                    },
-                    child: Container(
-                      height: 46,
-                      width: 46,
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: AppColors.border),
-                      ),
-                      child: const Icon(
-                        Icons.logout_rounded,
-                        color: AppColors.textSecondary,
-                        size: 20,
-                      ),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               const SizedBox(height: 24),
               _ActiveSessionCard(
                 isLoading: sessionProvider.isLoading,
                 session: sessionProvider.currentSession,
-                onBrowse: () => Navigator.of(context).pushNamed(AppRoutes.parkingLots),
-                onViewSession: () => Navigator.of(context).pushNamed(AppRoutes.activeSession),
+                onBrowse: () =>
+                    Navigator.of(context).pushNamed(AppRoutes.parkingLots),
+                onViewSession: () =>
+                    Navigator.of(context).pushNamed(AppRoutes.activeSession),
               ),
               const SizedBox(height: 28),
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Nearby Parking Lots', style: Theme.of(context).textTheme.titleMedium),
-                  GestureDetector(
-                    onTap: () => Navigator.of(context).pushNamed(AppRoutes.parkingLots),
+                  const Icon(
+                    Icons.location_on_outlined,
+                    color: AppColors.primary,
+                    size: 22,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
                     child: Text(
-                      'View all',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: AppColors.primary,
-                            fontWeight: FontWeight.w700,
-                          ),
+                      "Nearby Parking Lots ",
+                      style: Theme.of(context).textTheme.titleMedium,
                     ),
                   ),
+                  TextButton(
+                    onPressed: () =>
+                        Navigator.pushNamed(context, AppRoutes.parkingLots),
+                    child: const Text("View All"),
+                  )
                 ],
               ),
               const SizedBox(height: 14),
@@ -248,8 +266,13 @@ class _ActiveSessionCard extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(22),
             border: Border.all(color: AppColors.border),
-            boxShadow: const [
-              BoxShadow(color: AppColors.shadow, blurRadius: 16, offset: Offset(0, 6)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(.05),
+                blurRadius: 24,
+                spreadRadius: -4,
+                offset: const Offset(0, 10),
+              )
             ],
           ),
           child: Column(
@@ -258,7 +281,25 @@ class _ActiveSessionCard extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Current Session', style: Theme.of(context).textTheme.titleMedium),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.green.shade50,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      "ACTIVE SESSION",
+                      style: TextStyle(
+                        color: Colors.green.shade700,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 11,
+                        letterSpacing: .5,
+                      ),
+                    ),
+                  ),
                   SessionStatusChip(status: session.status),
                 ],
               ),
@@ -272,7 +313,8 @@ class _ActiveSessionCard extends StatelessWidget {
                       color: AppColors.primaryLight,
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(Icons.local_parking_rounded, color: AppColors.primary),
+                    child: const Icon(Icons.local_parking_rounded,
+                        color: AppColors.primary),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -281,9 +323,10 @@ class _ActiveSessionCard extends StatelessWidget {
                       children: [
                         Text(
                           session.parkingLotName,
-                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
+                          style:
+                              Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -292,10 +335,28 @@ class _ActiveSessionCard extends StatelessWidget {
                           session.plateNumber,
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
+                        if (session.entryTime != null) ...[
+                          const SizedBox(height: 6),
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.access_time_rounded,
+                                size: 14,
+                                color: AppColors.textSecondary,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                "Started ${_formatTime(session.entryTime!)}",
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ],
+                          ),
+                        ],
                       ],
                     ),
                   ),
-                  const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: AppColors.textSecondary),
+                  const Icon(Icons.arrow_forward_ios_rounded,
+                      size: 14, color: AppColors.textSecondary),
                 ],
               ),
               const SizedBox(height: 16),
@@ -338,13 +399,16 @@ class _ActiveSessionCard extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Text(
-            'No Active Parking Session',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(color: Colors.white),
+            'Ready to Park?',
+            style: Theme.of(context)
+                .textTheme
+                .titleMedium
+                ?.copyWith(color: Colors.white),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 6),
           Text(
-            'Start a session once you park to track your time and cost.',
+            'Browse nearby parking lots and start your next parking session in seconds.',
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: Colors.white.withValues(alpha: 0.85),
                 ),
@@ -359,11 +423,26 @@ class _ActiveSessionCard extends StatelessWidget {
                 backgroundColor: Colors.white,
                 foregroundColor: AppColors.primary,
               ),
-              child: const Text('Browse Parking Lots'),
+              child: const Text('Find Parking →'),
             ),
           ),
         ],
       ),
     );
   }
+}
+
+String greeting() {
+  final hour = DateTime.now().hour;
+
+  if (hour < 12) return "Good Morning";
+  if (hour < 17) return "Good Afternoon";
+  return "Good Evening";
+}
+
+String _formatTime(DateTime time) {
+  final hour = time.hour > 12 ? time.hour - 12 : time.hour;
+  final minute = time.minute.toString().padLeft(2, '0');
+  final period = time.hour >= 12 ? "PM" : "AM";
+  return "$hour:$minute $period";
 }

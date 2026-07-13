@@ -5,7 +5,10 @@ import '../../models/parking_history_model.dart';
 class ParkingHistoryDetailsScreen extends StatelessWidget {
   final ParkingHistory entry;
 
-  const ParkingHistoryDetailsScreen({super.key, required this.entry});
+  const ParkingHistoryDetailsScreen({
+    super.key,
+    required this.entry,
+  });
 
   String _formatDateTime(DateTime? time) {
     if (time == null) return '—';
@@ -28,9 +31,7 @@ class ParkingHistoryDetailsScreen extends StatelessWidget {
 
     final hour =
         time.hour > 12 ? time.hour - 12 : (time.hour == 0 ? 12 : time.hour);
-
     final minute = time.minute.toString().padLeft(2, '0');
-
     final period = time.hour >= 12 ? 'PM' : 'AM';
 
     return '${time.day} ${months[time.month]} ${time.year}\n$hour:$minute $period';
@@ -39,7 +40,18 @@ class ParkingHistoryDetailsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Receipt')),
+      appBar: AppBar(
+        title: const Text('Receipt'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.share_rounded),
+            tooltip: 'Share receipt',
+            onPressed: () {
+              // Hook up sharing here.
+            },
+          ),
+        ],
+      ),
       body: SafeArea(
         top: false,
         child: SingleChildScrollView(
@@ -48,12 +60,13 @@ class ParkingHistoryDetailsScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildReceiptCard(context),
-              const SizedBox(height: 20),
-              _buildSessionIdCard(context),
+                const SizedBox(height: 20),
+                _buildShareCard(context),
+             
               const SizedBox(height: 16),
               Center(
                 child: Text(
-                  "Thank you for using our parking service.",
+                  'Thank you for using our parking service.',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
@@ -66,6 +79,8 @@ class ParkingHistoryDetailsScreen extends StatelessWidget {
   }
 
   Widget _buildReceiptCard(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
@@ -103,40 +118,37 @@ class ParkingHistoryDetailsScreen extends StatelessWidget {
                 const SizedBox(height: 12),
                 Text(
                   'Payment Successful',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                  style: textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
-                const SizedBox(height: 6),
                 const SizedBox(height: 16),
                 Text(
                   entry.parkingLotName,
-                  style: Theme.of(context).textTheme.titleMedium,
+                  style: textTheme.titleMedium,
                   textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 4),
                 Text(
                   entry.parkingLotLocation,
-                  style: Theme.of(context).textTheme.bodySmall,
+                  style: textTheme.bodySmall,
                   textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                // const SizedBox(height: 16),
-                // SessionStatusChip(
-                //     status: ParkingSessionStatusX.fromString(entry.status)),
                 const SizedBox(height: 20),
-                Text(
-                  'Total paid',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
+                Text('Total paid', style: textTheme.bodySmall),
                 const SizedBox(height: 6),
                 Text(
                   '${entry.calculatedFee.toStringAsFixed(2)} ETB',
-                  style: Theme.of(context).textTheme.displayLarge?.copyWith(
-                        color: AppColors.primary,
-                        fontSize: 42,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: -.5,
-                      ),
+                  style: textTheme.displayLarge?.copyWith(
+                    color: AppColors.primary,
+                    fontSize: 42,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: -.5,
+                  ),
                 ),
               ],
             ),
@@ -149,14 +161,19 @@ class ParkingHistoryDetailsScreen extends StatelessWidget {
                 _ReceiptRow(label: 'Vehicle plate', value: entry.plateNumber),
                 const SizedBox(height: 14),
                 _ReceiptRow(
-                    label: 'Entry time',
-                    value: _formatDateTime(entry.entryTime)),
+                  label: 'Entry time',
+                  value: _formatDateTime(entry.entryTime),
+                ),
                 const SizedBox(height: 14),
                 _ReceiptRow(
-                    label: 'Exit time', value: _formatDateTime(entry.exitTime)),
+                  label: 'Exit time',
+                  value: _formatDateTime(entry.exitTime),
+                ),
                 const SizedBox(height: 14),
                 _ReceiptRow(
-                    label: 'Parking duration', value: entry.formattedDuration),
+                  label: 'Parking duration',
+                  value: entry.formattedDuration,
+                ),
                 const SizedBox(height: 14),
                 _ReceiptRow(
                   label: 'Hourly rate',
@@ -170,28 +187,52 @@ class ParkingHistoryDetailsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildSessionIdCard(BuildContext context) {
+  Widget _buildShareCard(BuildContext context) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.background,
-        borderRadius: BorderRadius.circular(16),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AppColors.border),
       ),
       child: Row(
         children: [
-          const Icon(Icons.confirmation_number_outlined,
-              size: 18, color: AppColors.textSecondary),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text('Session ID',
-                style: Theme.of(context).textTheme.bodySmall),
+          Container(
+            height: 46,
+            width: 46,
+            decoration: BoxDecoration(
+              color: AppColors.primaryLight,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(
+              Icons.share_rounded,
+              color: AppColors.primary,
+            ),
           ),
-          Text(
-            entry.id,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Share Receipt',
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Share this parking receipt with others.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+          FilledButton.icon(
+            onPressed: ()=>{},
+            icon: const Icon(Icons.share, size: 18),
+            label: const Text('Share'),
           ),
         ],
       ),
@@ -211,10 +252,16 @@ class _ReceiptRow extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(label, style: Theme.of(context).textTheme.bodySmall),
-        Text(
-          value,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+        Flexible(
+          child: Text(
+            value,
+            textAlign: TextAlign.right,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                ),
+          ),
         ),
       ],
     );

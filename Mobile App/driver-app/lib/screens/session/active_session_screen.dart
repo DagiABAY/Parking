@@ -33,21 +33,23 @@ class _ActiveSessionScreenState extends State<ActiveSessionScreen> {
     await provider.refresh();
     if (!mounted) return;
     if (provider.state == SessionLoadState.empty) {
-      Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.home, (route) => false);
+      Navigator.of(context)
+          .pushNamedAndRemoveUntil(AppRoutes.home, (route) => false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<SessionProvider>();
+    final session = provider.currentSession;
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Parking Session'),
         leading: IconButton(
           icon: const Icon(Icons.close_rounded),
-          onPressed: () =>
-              Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.home, (route) => false),
+          onPressed: () => Navigator.of(context)
+              .pushNamedAndRemoveUntil(AppRoutes.home, (route) => false),
         ),
       ),
       body: SafeArea(
@@ -58,6 +60,17 @@ class _ActiveSessionScreenState extends State<ActiveSessionScreen> {
           child: _buildBody(provider),
         ),
       ),
+      bottomNavigationBar: session!.status == ParkingSessionStatus.active
+          ? SafeArea(
+              minimum: const EdgeInsets.all(20),
+              child: PrimaryButton(
+                label: "Pay & Leave",
+                onPressed: () {
+                  Navigator.of(context).pushNamed(AppRoutes.paymentPreview);
+                },
+              ),
+            )
+          : null,
     );
   }
 
@@ -67,7 +80,8 @@ class _ActiveSessionScreenState extends State<ActiveSessionScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(20),
         children: const [
-          SkeletonBox(height: 220, borderRadius: BorderRadius.all(Radius.circular(24))),
+          SkeletonBox(
+              height: 220, borderRadius: BorderRadius.all(Radius.circular(24))),
         ],
       );
     }
@@ -105,15 +119,8 @@ class _ActiveSessionScreenState extends State<ActiveSessionScreen> {
       padding: const EdgeInsets.all(20),
       children: [
         _SessionCard(session: session),
-        const SizedBox(height: 20),
-        _buildStatusMessage(session.status),
-        if (session.status == ParkingSessionStatus.active) ...[
-          const SizedBox(height: 24),
-          PrimaryButton(
-            label: 'Pay & Leave',
-            onPressed: () => Navigator.of(context).pushNamed(AppRoutes.paymentPreview),
-          ),
-        ],
+        const SizedBox(height: 24),
+        _BottomInfoCard(session: session),
       ],
     );
   }
@@ -131,14 +138,16 @@ class _ActiveSessionScreenState extends State<ActiveSessionScreen> {
         return const _StatusInfoBanner(
           icon: Icons.check_circle_outline_rounded,
           title: 'Approved',
-          message: 'Your session was approved. Head to the parking lot to check in.',
+          message:
+              'Your session was approved. Head to the parking lot to check in.',
           color: AppColors.primary,
         );
       case ParkingSessionStatus.active:
         return const _StatusInfoBanner(
           icon: Icons.local_parking_rounded,
           title: 'Session active',
-          message: 'Your vehicle is currently parked. Pull to refresh for updates.',
+          message:
+              'Your vehicle is currently parked. Pull to refresh for updates.',
           color: AppColors.success,
         );
       case ParkingSessionStatus.completed:
@@ -164,22 +173,32 @@ class _ActiveSessionScreenState extends State<ActiveSessionScreen> {
 class _SessionCard extends StatelessWidget {
   final ParkingSession session;
 
-  const _SessionCard({required this.session});
+  const _SessionCard({
+    required this.session,
+  });
 
   String _formatEntryTime(DateTime? time) {
-    if (time == null) return '—';
+    if (time == null) return "—";
+
     final hour = time.hour.toString().padLeft(2, '0');
     final minute = time.minute.toString().padLeft(2, '0');
-    return '${time.day}/${time.month}/${time.year} · $hour:$minute';
+
+    return "${time.day}/${time.month}/${time.year} · $hour:$minute";
   }
 
-  String? _formatDuration(DateTime? entryTime) {
-    if (entryTime == null) return null;
+  String _formatDuration(DateTime? entryTime) {
+    if (entryTime == null) return "--";
+
     final elapsed = DateTime.now().difference(entryTime);
+
     final hours = elapsed.inHours;
     final minutes = elapsed.inMinutes % 60;
-    if (hours <= 0) return '$minutes min';
-    return '$hours hr $minutes min';
+
+    if (hours == 0) {
+      return "${minutes}m";
+    }
+
+    return "${hours}h ${minutes}m";
   }
 
   @override
@@ -188,62 +207,229 @@ class _SessionCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.border),
-        boxShadow: const [
-          BoxShadow(color: AppColors.shadow, blurRadius: 20, offset: Offset(0, 8)),
+        borderRadius: BorderRadius.circular(28),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            AppColors.primary,
+            Color(0xff4C7DFF),
+          ],
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primary.withOpacity(.25),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
+          ),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          /// Top
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Expanded(
-                child: Text(
-                  session.parkingLotName,
-                  style: Theme.of(context).textTheme.titleMedium,
+              Hero(
+                tag: session.id,
+                child: Container(
+                  height: 60,
+                  width: 60,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(.15),
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: const Icon(
+                    Icons.local_parking_rounded,
+                    color: Colors.white,
+                    size: 30,
+                  ),
                 ),
               ),
-              SessionStatusChip(status: session.status),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      session.parkingLotName,
+                      style:
+                          Theme.of(context).textTheme.headlineSmall?.copyWith(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                              ),
+                    ),
+                    const SizedBox(height: 6),
+                    SessionStatusChip(
+                      status: session.status,
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
-          const SizedBox(height: 20),
-          const Divider(),
-          const SizedBox(height: 16),
-          _DetailRow(
-            icon: Icons.directions_car_outlined,
-            label: 'Vehicle plate',
-            value: session.plateNumber,
-          ),
-          const SizedBox(height: 14),
-          _DetailRow(
-            icon: Icons.login_rounded,
-            label: 'Entry time',
-            value: _formatEntryTime(session.entryTime),
-          ),
-          if (session.status == ParkingSessionStatus.active &&
-              _formatDuration(session.entryTime) != null) ...[
-            const SizedBox(height: 14),
-            _DetailRow(
-              icon: Icons.timer_outlined,
-              label: 'Parking duration',
-              value: _formatDuration(session.entryTime)!,
+
+          const SizedBox(height: 24),
+
+          /// Plate
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(
+              horizontal: 18,
+              vertical: 14,
             ),
-          ],
-          const SizedBox(height: 14),
-          _DetailRow(
-            icon: Icons.payments_outlined,
-            label: 'Hourly rate',
-            value: '${session.hourlyRate.toStringAsFixed(0)} ETB/hr',
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(.15),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.directions_car_outlined,
+                  color: Colors.white,
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  session.plateNumber,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 22,
+                    letterSpacing: 1,
+                  ),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 14),
-          _DetailRow(
-            icon: Icons.confirmation_number_outlined,
-            label: 'Session ID',
-            value: session.id.length > 8 ? session.id.substring(0, 8).toUpperCase() : session.id,
+
+          const SizedBox(height: 28),
+
+          Center(
+            child: Column(
+              children: [
+                Text(
+                  "Parking Duration",
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: Colors.white70,
+                      ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  _formatDuration(session.entryTime),
+                  style: const TextStyle(
+                    fontSize: 38,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.green,
+                    borderRadius: BorderRadius.circular(30),
+                  ),
+                  child: const Text(
+                    "LIVE",
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 28),
+
+          Row(
+            children: [
+              Expanded(
+                child: _SessionStatCard(
+                  icon: Icons.payments_outlined,
+                  label: "Rate",
+                  value: "${session.hourlyRate.toStringAsFixed(0)} ETB",
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _SessionStatCard(
+                  icon: Icons.login_rounded,
+                  label: "Started",
+                  value: _formatEntryTime(session.entryTime)
+                      .split("·")
+                      .last
+                      .trim(),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _SessionStatCard(
+                  icon: Icons.confirmation_number_outlined,
+                  label: "Session",
+                  value: session.id.substring(0, 8).toUpperCase(),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SessionStatCard extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+
+  const _SessionStatCard({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        vertical: 16,
+        horizontal: 8,
+      ),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(.12),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        children: [
+          Icon(
+            icon,
+            color: Colors.white,
+            size: 22,
+          ),
+          const SizedBox(height: 10),
+          Text(
+            value,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+              fontSize: 15,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: const TextStyle(
+              color: Colors.white70,
+              fontSize: 12,
+            ),
           ),
         ],
       ),
@@ -256,7 +442,8 @@ class _DetailRow extends StatelessWidget {
   final String label;
   final String value;
 
-  const _DetailRow({required this.icon, required this.label, required this.value});
+  const _DetailRow(
+      {required this.icon, required this.label, required this.value});
 
   @override
   Widget build(BuildContext context) {
@@ -269,10 +456,8 @@ class _DetailRow extends StatelessWidget {
         ),
         Text(
           value,
-          style: Theme.of(context)
-              .textTheme
-              .bodyMedium
-              ?.copyWith(fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              fontWeight: FontWeight.w700, color: AppColors.textPrimary),
         ),
       ],
     );
@@ -306,16 +491,123 @@ class _StatusInfoBanner extends StatelessWidget {
           Container(
             height: 56,
             width: 56,
-            decoration: BoxDecoration(color: color.withValues(alpha: 0.15), shape: BoxShape.circle),
+            decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.15), shape: BoxShape.circle),
             child: Icon(icon, color: color, size: 28),
           ),
           const SizedBox(height: 14),
-          Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(color: color)),
+          Text(title,
+              style: Theme.of(context)
+                  .textTheme
+                  .titleMedium
+                  ?.copyWith(color: color)),
           const SizedBox(height: 6),
           Text(
             message,
             style: Theme.of(context).textTheme.bodySmall,
             textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BottomInfoCard extends StatelessWidget {
+  final ParkingSession session;
+
+  const _BottomInfoCard({
+    required this.session,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    IconData icon;
+    Color color = Colors.grey;
+    String title;
+    String description;
+
+    switch (session.status) {
+      case ParkingSessionStatus.pending:
+        icon = Icons.hourglass_top_rounded;
+        color = Colors.orange;
+        title = "Waiting for approval";
+        description =
+            "Your parking request has been submitted. Please wait while the parking attendant approves your session.";
+        break;
+
+      case ParkingSessionStatus.approved:
+        icon = Icons.verified_rounded;
+        color = Colors.blue;
+        title = "Approved";
+        description =
+            "Your request has been approved. You may now enter the parking lot.";
+        break;
+
+      case ParkingSessionStatus.active:
+        icon = Icons.check_circle_rounded;
+        color = Colors.green;
+        title = "Parking Active";
+        description =
+            "Your vehicle is currently parked. When you're ready to leave, tap 'Pay & Leave'.";
+        break;
+
+      case ParkingSessionStatus.completed:
+        icon = Icons.task_alt_rounded;
+        color = Colors.green;
+        title = "Completed";
+        description = "Your parking session has been completed successfully.";
+        break;
+
+      case ParkingSessionStatus.cancelled:
+        icon = Icons.cancel_rounded;
+        color = Colors.red;
+        title = "Cancelled";
+        description = "This parking session has been cancelled.";
+        break;
+      case ParkingSessionStatus.unknown:
+        icon = Icons.cancel_rounded;
+        title = "Unkown";
+        description =
+            "This parking session status is not known please contact the attendant.";
+        break;
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CircleAvatar(
+            radius: 22,
+            backgroundColor: color.withOpacity(.12),
+            child: Icon(icon, color: color),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  description,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                ),
+              ],
+            ),
           ),
         ],
       ),

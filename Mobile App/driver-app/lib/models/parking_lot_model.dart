@@ -27,6 +27,10 @@ class ParkingLot {
     return (occupied / totalSpaces) * 100;
   }
 
+  double get occupancy {
+    return (totalSpaces - availableSpaces) / totalSpaces;
+  }
+
   bool get isFull => availableSpaces <= 0;
 
   factory ParkingLot.fromJson(Map<String, dynamic> json) {

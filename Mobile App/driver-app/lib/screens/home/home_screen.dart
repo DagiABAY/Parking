@@ -8,9 +8,11 @@ import '../../providers/parking_provider.dart';
 import '../../providers/session_provider.dart';
 import '../../routes/app_router.dart';
 import '../../widgets/error_state_widget.dart';
+import '../../widgets/fade_slide_in.dart';
 import '../../widgets/parking_lot_card.dart';
 import '../../widgets/session_status_chip.dart';
 import '../../widgets/skeleton_loader.dart';
+import '../scan/qr_scan_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -19,7 +21,7 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
@@ -27,6 +29,46 @@ class _HomeScreenState extends State<HomeScreen> {
       context.read<ParkingProvider>().loadParkingLots();
       context.read<SessionProvider>().loadCurrentSession();
     });
+  }
+
+  Future<void> _handleScanQr(BuildContext context) async {
+    final scannedId = await Navigator.of(context).push<String>(
+      MaterialPageRoute(builder: (_) => const QrScanScreen()),
+    );
+
+    if (scannedId == null || !context.mounted) return;
+
+    final parkingProvider = context.read<ParkingProvider>();
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(child: CircularProgressIndicator()),
+    );
+
+    try {
+      final lot = await parkingProvider.fetchParkingLotById(scannedId);
+      if (!context.mounted) return;
+      Navigator.of(context).pop(); // close loading dialog
+
+      if (lot == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Parking lot not found.')),
+        );
+        return;
+      }
+
+      Navigator.of(context)
+          .pushNamed(AppRoutes.parkingLotDetails, arguments: lot);
+    } catch (e) {
+      if (!context.mounted) return;
+      Navigator.of(context).pop(); // close loading dialog
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceFirst('Exception: ', '')),
+        ),
+      );
+    }
   }
 
   @override
@@ -50,22 +92,16 @@ class _HomeScreenState extends State<HomeScreen> {
             padding: const EdgeInsets.fromLTRB(24, 18, 24, 28),
             children: [
               Container(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.fromLTRB(24, 22, 24, 0),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      AppColors.primary,
-                      AppColors.primary.withOpacity(.82),
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
+                  color: AppColors.primaryLight,
                   borderRadius: BorderRadius.circular(28),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(
                           child: Column(
@@ -76,75 +112,53 @@ class _HomeScreenState extends State<HomeScreen> {
                                 style: Theme.of(context)
                                     .textTheme
                                     .bodyMedium
-                                    ?.copyWith(color: Colors.white70),
+                                    ?.copyWith(color: AppColors.primary),
                               ),
-                              const SizedBox(height: 6),
+                              const SizedBox(height: 4),
                               Text(
                                 greetingName,
                                 style: Theme.of(context)
                                     .textTheme
                                     .headlineMedium
                                     ?.copyWith(
-                                      color: Colors.white,
+                                      color: AppColors.primaryDark,
                                       fontWeight: FontWeight.bold,
                                     ),
-                              ),
-                              const SizedBox(height: 10),
-                              Text(
-                                "Find a nearby parking lot and start your journey.",
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodyMedium
-                                    ?.copyWith(color: Colors.white70),
                               ),
                             ],
                           ),
                         ),
+                        const SizedBox(width: 10),
                         Container(
-                          height: 52,
-                          width: 52,
+                          height: 48,
+                          width: 48,
                           decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(.15),
+                            color: Colors.white.withOpacity(.6),
                             borderRadius: BorderRadius.circular(16),
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.notifications_none_rounded,
-                            color: Colors.white,
+                            color: AppColors.primaryDark,
                           ),
                         ),
-                        const SizedBox(width: 12),
-                        // InkWell(
-                        //   borderRadius: BorderRadius.circular(16),
-                        //   onTap: () => Navigator.pushNamed(
-                        //     context,
-                        //     AppRoutes.parkingHistory,
-                        //   ),
-                        //   child: Container(
-                        //     height: 52,
-                        //     width: 52,
-                        //     decoration: BoxDecoration(
-                        //       color: Colors.white.withOpacity(.15),
-                        //       borderRadius: BorderRadius.circular(16),
-                        //     ),
-                        //     child: const Icon(
-                        //       Icons.receipt_long_outlined,
-                        //       color: Colors.white,
-                        //     ),
-                        //   ),
-                        // ),
                       ],
                     ),
+                    const _FloatingCarIllustration(),
                   ],
                 ),
               ),
               const SizedBox(height: 24),
-              _ActiveSessionCard(
-                isLoading: sessionProvider.isLoading,
-                session: sessionProvider.currentSession,
-                onBrowse: () =>
-                    Navigator.of(context).pushNamed(AppRoutes.parkingLots),
-                onViewSession: () =>
-                    Navigator.of(context).pushNamed(AppRoutes.activeSession),
+              FadeSlideIn(
+                delay: const Duration(milliseconds: 0),
+                child: _ActiveSessionCard(
+                  isLoading: sessionProvider.isLoading,
+                  session: sessionProvider.currentSession,
+                  onBrowse: () =>
+                      Navigator.of(context).pushNamed(AppRoutes.parkingLots),
+                  onViewSession: () =>
+                      Navigator.of(context).pushNamed(AppRoutes.activeSession),
+                  onScan: () => _handleScanQr(context),
+                ),
               ),
               const SizedBox(height: 28),
               Row(
@@ -209,12 +223,15 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Column(
       children: [
-        for (final lot in lots) ...[
-          ParkingLotCard(
-            lot: lot,
-            onTap: () => Navigator.of(context).pushNamed(
-              AppRoutes.parkingLotDetails,
-              arguments: lot,
+        for (final entry in lots.asMap().entries) ...[
+          FadeSlideIn(
+            delay: Duration(milliseconds: 80 * entry.key),
+            child: ParkingLotCard(
+              lot: entry.value,
+              onTap: () => Navigator.of(context).pushNamed(
+                AppRoutes.parkingLotDetails,
+                arguments: entry.value,
+              ),
             ),
           ),
           const SizedBox(height: 12),
@@ -229,12 +246,14 @@ class _ActiveSessionCard extends StatelessWidget {
   final ParkingSession? session;
   final VoidCallback onBrowse;
   final VoidCallback onViewSession;
+  final VoidCallback onScan;
 
   const _ActiveSessionCard({
     required this.isLoading,
     required this.session,
     required this.onBrowse,
     required this.onViewSession,
+    required this.onScan,
   });
 
   @override
@@ -414,16 +433,256 @@ class _ActiveSessionCard extends StatelessWidget {
                 ),
             textAlign: TextAlign.center,
           ),
+          // _PulsingScanButton(onTap: onScan),
           const SizedBox(height: 20),
           SizedBox(
             width: double.infinity,
-            child: ElevatedButton(
-              onPressed: onBrowse,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: AppColors.primary,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Container(
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.all(Radius.circular(15)),
+                    ),
+                    child: GestureDetector(
+                      onTap: onScan,
+                      child: Row(
+                        children: [
+                          _PulsingScanButton(onTap: onScan),
+                          const Text(
+                            "Scan QR",
+                            style: TextStyle(
+                              color: AppColors.primary,
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold
+                            ),
+                          )
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(
+                  width: 15,
+                ),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: onBrowse,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: AppColors.primary,
+                    ),
+                    child: const Text('Find →'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A small bobbing car illustration used in the home hero card.
+/// Drawn from simple shapes so no image assets are required.
+class _FloatingCarIllustration extends StatefulWidget {
+  const _FloatingCarIllustration();
+
+  @override
+  State<_FloatingCarIllustration> createState() =>
+      _FloatingCarIllustrationState();
+}
+
+class _FloatingCarIllustrationState extends State<_FloatingCarIllustration>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 2),
+  )..repeat(reverse: true);
+
+  late final Animation<double> _bob = Tween<double>(begin: 0, end: -8)
+      .animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 92,
+      child: AnimatedBuilder(
+        animation: _bob,
+        builder: (context, child) {
+          return Transform.translate(
+            offset: Offset(0, _bob.value),
+            child: child,
+          );
+        },
+        child: Center(
+          child: SizedBox(
+            width: 150,
+            height: 70,
+            child: CustomPaint(painter: _CarPainter()),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CarPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bodyPaint = Paint()..color = AppColors.primary;
+    final windowPaint = Paint()..color = Colors.white;
+    final wheelPaint = Paint()..color = AppColors.primaryDark;
+    final hubPaint = Paint()..color = AppColors.primaryLight;
+
+    // Shadow underneath the car.
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(size.width / 2, size.height - 2),
+        width: size.width * 0.8,
+        height: 6,
+      ),
+      Paint()..color = AppColors.primary.withOpacity(.15),
+    );
+
+    // Lower body.
+    final bodyPath = Path()
+      ..moveTo(size.width * .12, size.height * .62)
+      ..quadraticBezierTo(size.width * .16, size.height * .32, size.width * .32,
+          size.height * .3)
+      ..lineTo(size.width * .8, size.height * .3)
+      ..quadraticBezierTo(size.width * .96, size.height * .32, size.width * .98,
+          size.height * .62)
+      ..lineTo(size.width * .98, size.height * .74)
+      ..lineTo(size.width * .12, size.height * .74)
+      ..close();
+    canvas.drawPath(bodyPath, bodyPaint);
+
+    // Cabin.
+    final cabinRect = Rect.fromLTWH(
+      size.width * .32,
+      size.height * .08,
+      size.width * .42,
+      size.height * .3,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(cabinRect, const Radius.circular(8)),
+      bodyPaint,
+    );
+
+    // Cabin windows.
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(size.width * .35, size.height * .13, size.width * .16,
+            size.height * .18),
+        const Radius.circular(3),
+      ),
+      windowPaint,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(size.width * .53, size.height * .13, size.width * .18,
+            size.height * .18),
+        const Radius.circular(3),
+      ),
+      windowPaint,
+    );
+
+    // Wheels.
+    for (final dx in [size.width * .28, size.width * .78]) {
+      canvas.drawCircle(
+          Offset(dx, size.height * .74), size.height * .16, wheelPaint);
+      canvas.drawCircle(
+          Offset(dx, size.height * .74), size.height * .07, hubPaint);
+    }
+
+    // Headlight.
+    canvas.drawCircle(
+      Offset(size.width * .93, size.height * .48),
+      3,
+      Paint()..color = Colors.amber,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// The QR scan button on the home screen, with a soft pulsing ring to draw
+/// the driver's attention to it.
+class _PulsingScanButton extends StatefulWidget {
+  final VoidCallback onTap;
+
+  const _PulsingScanButton({required this.onTap});
+
+  @override
+  State<_PulsingScanButton> createState() => _PulsingScanButtonState();
+}
+
+class _PulsingScanButtonState extends State<_PulsingScanButton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1600),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 48,
+      width: 48,
+      child: Stack(
+        alignment: Alignment.center,
+        clipBehavior: Clip.none,
+        children: [
+          AnimatedBuilder(
+            animation: _controller,
+            builder: (context, _) {
+              final value = _controller.value;
+              return Opacity(
+                opacity: (1 - value).clamp(0.0, 1.0),
+                child: Transform.scale(
+                  scale: 1 + value * 0.5,
+                  child: Container(
+                    height: 48,
+                    width: 48,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(.35),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+          Material(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: widget.onTap,
+              child: const SizedBox(
+                height: 52,
+                width: 52,
+                child: Icon(
+                  Icons.qr_code_scanner_rounded,
+                  color: AppColors.primary,
+                ),
               ),
-              child: const Text('Find Parking →'),
             ),
           ),
         ],

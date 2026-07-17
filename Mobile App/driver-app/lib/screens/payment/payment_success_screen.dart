@@ -4,6 +4,7 @@ import '../../core/theme/app_colors.dart';
 import '../../models/payment_model.dart';
 import '../../providers/payment_provider.dart';
 import '../../routes/app_router.dart';
+import '../../widgets/fade_slide_in.dart';
 import '../../widgets/primary_button.dart';
 
 class PaymentSuccessScreen extends StatelessWidget {
@@ -27,22 +28,32 @@ class PaymentSuccessScreen extends StatelessWidget {
           child: Column(
             children: [
               const Spacer(),
-              _SuccessBadge(),
+              const _SuccessBadge(),
               const SizedBox(height: 28),
-              Text(
-                'Payment Successful',
-                style: Theme.of(context).textTheme.headlineMedium,
+              FadeSlideIn(
+                delay: const Duration(milliseconds: 350),
+                child: Text(
+                  'Payment Successful',
+                  style: Theme.of(context).textTheme.headlineMedium,
+                ),
               ),
               const SizedBox(height: 8),
-              Text(
-                'Your parking payment has been completed.',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
-                textAlign: TextAlign.center,
+              FadeSlideIn(
+                delay: const Duration(milliseconds: 400),
+                child: Text(
+                  'Your parking payment has been completed.',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                  textAlign: TextAlign.center,
+                ),
               ),
               const SizedBox(height: 32),
-              if (payment != null) _buildDetailsCard(context, payment),
+              if (payment != null)
+                FadeSlideIn(
+                  delay: const Duration(milliseconds: 460),
+                  child: _buildDetailsCard(context, payment),
+                ),
               const Spacer(),
               PrimaryButton(
                 label: 'Back to Home',
@@ -102,27 +113,91 @@ class PaymentSuccessScreen extends StatelessWidget {
   }
 }
 
-class _SuccessBadge extends StatelessWidget {
+class _SuccessBadge extends StatefulWidget {
   const _SuccessBadge();
 
   @override
+  State<_SuccessBadge> createState() => _SuccessBadgeState();
+}
+
+class _SuccessBadgeState extends State<_SuccessBadge>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  )..forward();
+
+  late final Animation<double> _scale = CurvedAnimation(
+    parent: _controller,
+    curve: const Interval(0, 0.65, curve: Curves.elasticOut),
+  );
+
+  late final Animation<double> _ringFade = CurvedAnimation(
+    parent: _controller,
+    curve: const Interval(0.15, 1.0, curve: Curves.easeOut),
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 96,
-      width: 96,
-      decoration: BoxDecoration(
-        color: AppColors.success.withValues(alpha: 0.12),
-        shape: BoxShape.circle,
-      ),
-      child: Center(
+    return SizedBox(
+      height: 120,
+      width: 120,
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, child) {
+          return Stack(
+            alignment: Alignment.center,
+            children: [
+              // One-shot ripple ring expanding outward as the badge lands.
+              Opacity(
+                opacity: (1 - _ringFade.value).clamp(0.0, 1.0),
+                child: Transform.scale(
+                  scale: 0.8 + _ringFade.value * 0.6,
+                  child: Container(
+                    height: 96,
+                    width: 96,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: AppColors.success.withOpacity(.4),
+                        width: 2,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Transform.scale(
+                scale: _scale.value,
+                child: child,
+              ),
+            ],
+          );
+        },
         child: Container(
-          height: 68,
-          width: 68,
-          decoration: const BoxDecoration(
-            color: AppColors.success,
+          height: 96,
+          width: 96,
+          decoration: BoxDecoration(
+            color: AppColors.success.withValues(alpha: 0.12),
             shape: BoxShape.circle,
           ),
-          child: const Icon(Icons.check_rounded, color: Colors.white, size: 36),
+          child: Center(
+            child: Container(
+              height: 68,
+              width: 68,
+              decoration: const BoxDecoration(
+                color: AppColors.success,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.check_rounded,
+                  color: Colors.white, size: 36),
+            ),
+          ),
         ),
       ),
     );

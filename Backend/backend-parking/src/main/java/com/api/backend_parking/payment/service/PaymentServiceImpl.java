@@ -148,6 +148,20 @@ public class PaymentServiceImpl implements PaymentService {
         }
 
         @Override
+        public long countPaidSessions(String phoneNumber) {
+
+                Attendant attendant = attendantRepository
+                                .findByUserPhoneNumber(phoneNumber)
+                                .orElseThrow(() -> new UnauthorizedOperationException("Attendant not found"));
+
+                return paymentRepository
+                                .countByStatusAndParkingSessionStatusAndParkingSessionParkingLotId(
+                                                PaymentStatus.PAID,
+                                                SessionStatus.ACTIVE,
+                                                attendant.getParkingLot().getId());
+        }
+
+        @Override
         @Transactional
         public void confirmExit(UUID paymentId, String phoneNumber) {
 

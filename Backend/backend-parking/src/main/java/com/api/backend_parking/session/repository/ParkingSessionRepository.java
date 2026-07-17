@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import com.api.backend_parking.parkinglot.model.ParkingLot;
 import com.api.backend_parking.session.model.ParkingSession;
 import com.api.backend_parking.session.model.SessionStatus;
 import com.api.backend_parking.user.model.User;
@@ -69,5 +70,26 @@ public interface ParkingSessionRepository extends JpaRepository<ParkingSession, 
             @Param("status") String status);
 
     List<ParkingSession> findAllByOrderByCreatedAtDesc();
+
+
+
+      long countByParkingLotAndStatus(
+            ParkingLot parkingLot,
+            SessionStatus status
+    );
+
+    long countByParkingLotAndStatusAndEntryTimeBetween(
+            ParkingLot parkingLot,
+            SessionStatus status,
+            LocalDateTime start,
+            LocalDateTime end
+    );
+
+    long countByParkingLotAndStatusAndExitTimeBetween(
+            ParkingLot parkingLot,
+            SessionStatus status,
+            LocalDateTime start,
+            LocalDateTime end
+    );
 
 }

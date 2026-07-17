@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../core/theme/app_colors.dart';
 import '../models/parking_lot_model.dart';
+import 'pressable_scale.dart';
 
 class ParkingLotCard extends StatelessWidget {
   final ParkingLot lot;
@@ -22,7 +23,8 @@ class ParkingLotCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
+    return PressableScale(
+      child: Material(
       color: AppColors.surface,
       borderRadius: BorderRadius.circular(24),
       child: InkWell(
@@ -48,15 +50,18 @@ class ParkingLotCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryLight,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: const Icon(
-                      Icons.local_parking_rounded,
-                      color: AppColors.primary,
+                  Hero(
+                    tag: lot.id,
+                    child: Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: AppColors.primaryLight,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: const Icon(
+                        Icons.local_parking_rounded,
+                        color: AppColors.primary,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -180,11 +185,16 @@ class ParkingLotCard extends StatelessWidget {
                   SizedBox(height: 6),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(20),
-                    child: LinearProgressIndicator(
-                      value: lot.occupancy,
-                      minHeight: 8,
-                      backgroundColor: Colors.grey.shade200,
-                      valueColor: AlwaysStoppedAnimation(AppColors.primary),
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 0, end: lot.occupancy),
+                      duration: const Duration(milliseconds: 700),
+                      curve: Curves.easeOutCubic,
+                      builder: (context, value, _) => LinearProgressIndicator(
+                        value: value,
+                        minHeight: 8,
+                        backgroundColor: Colors.grey.shade200,
+                        valueColor: AlwaysStoppedAnimation(AppColors.primary),
+                      ),
                     ),
                   )
                 ]),
@@ -206,6 +216,7 @@ class ParkingLotCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
       ),
     );
   }

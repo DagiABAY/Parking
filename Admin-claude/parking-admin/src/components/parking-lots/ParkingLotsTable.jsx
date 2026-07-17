@@ -8,22 +8,44 @@ import {
   TableRow,
   Tooltip,
   Typography,
-} from '@mui/material';
-import EditRoundedIcon from '@mui/icons-material/EditRounded';
-import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
-import TableSkeleton from '../common/TableSkeleton';
-import { formatNumber } from '../../utils/format';
+} from "@mui/material";
+import EditRoundedIcon from "@mui/icons-material/EditRounded";
+import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
+import TableSkeleton from "../common/TableSkeleton";
+import { formatNumber } from "../../utils/format";
+import QrCode2RoundedIcon from "@mui/icons-material/QrCode2Rounded";
 
-const COLUMNS = ['Name', 'Code', 'Location', 'Total', 'Available', 'Hourly Rate', ''];
+const COLUMNS = [
+  "Name",
+  "Code",
+  "Location",
+  "Total",
+  "Available",
+  "Hourly Rate",
+  "",
+];
 
-export default function ParkingLotsTable({ lots, isLoading, onEdit, onDeleteRequest }) {
+export default function ParkingLotsTable({
+  lots,
+  isLoading,
+  onEdit,
+  onDeleteRequest,
+  onGenerateQr,
+}) {
   return (
     <TableContainer>
       <Table>
         <TableHead>
           <TableRow>
             {COLUMNS.map((col) => (
-              <TableCell key={col || 'actions'} sx={{ color: 'text.secondary', fontWeight: 600, fontSize: '0.8rem' }}>
+              <TableCell
+                key={col || "actions"}
+                sx={{
+                  color: "text.secondary",
+                  fontWeight: 600,
+                  fontSize: "0.8rem",
+                }}
+              >
                 {col}
               </TableCell>
             ))}
@@ -41,7 +63,10 @@ export default function ParkingLotsTable({ lots, isLoading, onEdit, onDeleteRequ
                   </Typography>
                 </TableCell>
                 <TableCell>
-                  <Typography variant="body2" sx={{ fontFamily: '"JetBrains Mono", monospace' }}>
+                  <Typography
+                    variant="body2"
+                    sx={{ fontFamily: '"JetBrains Mono", monospace' }}
+                  >
                     {lot.code}
                   </Typography>
                 </TableCell>
@@ -53,14 +78,29 @@ export default function ParkingLotsTable({ lots, isLoading, onEdit, onDeleteRequ
                 <TableCell>{formatNumber(lot.totalSpaces)}</TableCell>
                 <TableCell>{formatNumber(lot.availableSpaces)}</TableCell>
                 <TableCell>{formatNumber(lot.hourlyRate)}</TableCell>
-                <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
                   <Tooltip title="Edit">
-                    <IconButton size="small" onClick={() => onEdit(lot)} aria-label={`Edit ${lot.name}`}>
+                    <IconButton size="small" onClick={() => onEdit(lot)}>
                       <EditRoundedIcon fontSize="small" />
                     </IconButton>
                   </Tooltip>
+
+                  <Tooltip title="Generate QR Code">
+                    <IconButton
+                      size="small"
+                      color="primary"
+                      onClick={() => onGenerateQr(lot)}
+                    >
+                      <QrCode2RoundedIcon fontSize="small" />
+                    </IconButton>
+                  </Tooltip>
+
                   <Tooltip title="Delete">
-                    <IconButton size="small" onClick={() => onDeleteRequest(lot)} aria-label={`Delete ${lot.name}`} color="error">
+                    <IconButton
+                      size="small"
+                      color="error"
+                      onClick={() => onDeleteRequest(lot)}
+                    >
                       <DeleteOutlineRoundedIcon fontSize="small" />
                     </IconButton>
                   </Tooltip>

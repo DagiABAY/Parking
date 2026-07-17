@@ -66,23 +66,23 @@ class AboutScreen extends StatelessWidget {
                 ),
                 child: const Column(
                   children: [
-                    _InfoRow(label: 'Developer', value: 'ParkEase Engineering Team'),
+                    _InfoRow(label: 'Developer', value: 'Dagim Awulachew'),
                     Padding(
                       padding: EdgeInsets.symmetric(horizontal: 18),
                       child: Divider(height: 1),
                     ),
-                    _InfoRow(label: 'Company', value: 'ParkEase Technologies'),
+                    _InfoRow(label: 'Company', value: 'Dagi2A Technologies'),
                     Padding(
                       padding: EdgeInsets.symmetric(horizontal: 18),
                       child: Divider(height: 1),
                     ),
-                    _InfoRow(label: 'Copyright', value: '© 2026 ParkEase Technologies'),
+                    _InfoRow(label: 'Copyright', value: '© 2026 Dagi2A Technologies'),
                   ],
                 ),
               ),
               const SizedBox(height: 32),
               Text(
-                'Made with ❤️ using Flutter',
+                'Made using Flutter',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ],

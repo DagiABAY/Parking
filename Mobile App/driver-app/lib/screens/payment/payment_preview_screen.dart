@@ -4,6 +4,7 @@ import '../../core/theme/app_colors.dart';
 import '../../providers/payment_provider.dart';
 import '../../routes/app_router.dart';
 import '../../widgets/error_state_widget.dart';
+import '../../widgets/fade_slide_in.dart';
 import '../../widgets/inline_error_banner.dart';
 import '../../widgets/primary_button.dart';
 import '../../widgets/skeleton_loader.dart';
@@ -71,9 +72,12 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildHeroCard(context, preview),
+          FadeSlideIn(child: _buildHeroCard(context, preview)),
           const SizedBox(height: 20),
-          _buildSummaryCard(context, preview),
+          FadeSlideIn(
+            delay: const Duration(milliseconds: 80),
+            child: _buildSummaryCard(context, preview),
+          ),
           const SizedBox(height: 20),
           Text(
             'You are about to complete your parking payment.',
@@ -141,13 +145,18 @@ class _PaymentPreviewScreenState extends State<PaymentPreviewScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          Text(
-            '${preview.amount.toStringAsFixed(2)} ETB',
-            style: textTheme.displayLarge?.copyWith(
-              color: Colors.white,
-              fontSize: 42,
-              fontWeight: FontWeight.bold,
-              letterSpacing: -.5,
+          TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: preview.amount as double),
+            duration: const Duration(milliseconds: 900),
+            curve: Curves.easeOutCubic,
+            builder: (context, value, _) => Text(
+              '${value.toStringAsFixed(2)} ETB',
+              style: textTheme.displayLarge?.copyWith(
+                color: Colors.white,
+                fontSize: 42,
+                fontWeight: FontWeight.bold,
+                letterSpacing: -.5,
+              ),
             ),
           ),
           const SizedBox(height: 24),

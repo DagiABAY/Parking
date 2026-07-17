@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme/app_colors.dart';
@@ -5,6 +7,7 @@ import '../../models/parking_session_model.dart';
 import '../../providers/session_provider.dart';
 import '../../routes/app_router.dart';
 import '../../widgets/error_state_widget.dart';
+import '../../widgets/fade_slide_in.dart';
 import '../../widgets/primary_button.dart';
 import '../../widgets/session_status_chip.dart';
 import '../../widgets/skeleton_loader.dart';
@@ -120,7 +123,10 @@ class _ActiveSessionScreenState extends State<ActiveSessionScreen> {
       children: [
         _SessionCard(session: session),
         const SizedBox(height: 24),
-        _BottomInfoCard(session: session),
+        FadeSlideIn(
+          delay: const Duration(milliseconds: 120),
+          child: _BottomInfoCard(session: session),
+        ),
       ],
     );
   }
@@ -170,12 +176,45 @@ class _ActiveSessionScreenState extends State<ActiveSessionScreen> {
   }
 }
 
-class _SessionCard extends StatelessWidget {
+class _SessionCard extends StatefulWidget {
   final ParkingSession session;
 
   const _SessionCard({
     required this.session,
   });
+
+  @override
+  State<_SessionCard> createState() => _SessionCardState();
+}
+
+class _SessionCardState extends State<_SessionCard>
+    with SingleTickerProviderStateMixin {
+  Timer? _ticker;
+  late final AnimationController _pulseController = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  )..repeat(reverse: true);
+
+  ParkingSession get session => widget.session;
+
+  @override
+  void initState() {
+    super.initState();
+    if (session.status == ParkingSessionStatus.active) {
+      // Refresh the on-screen duration every 30 seconds so "Parking
+      // Duration" stays live instead of freezing at the load time.
+      _ticker = Timer.periodic(const Duration(seconds: 30), (_) {
+        if (mounted) setState(() {});
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    _pulseController.dispose();
+    super.dispose();
+  }
 
   String _formatEntryTime(DateTime? time) {
     if (time == null) return "—";
@@ -323,23 +362,44 @@ class _SessionCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.green,
-                    borderRadius: BorderRadius.circular(30),
-                  ),
-                  child: const Text(
-                    "LIVE",
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
+                if (session.status == ParkingSessionStatus.active)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.green,
+                      borderRadius: BorderRadius.circular(30),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        AnimatedBuilder(
+                          animation: _pulseController,
+                          builder: (context, _) => Opacity(
+                            opacity: 0.4 + (_pulseController.value * 0.6),
+                            child: Container(
+                              width: 8,
+                              height: 8,
+                              decoration: const BoxDecoration(
+                                color: Colors.white,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        const Text(
+                          "LIVE",
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ),
               ],
             ),
           ),

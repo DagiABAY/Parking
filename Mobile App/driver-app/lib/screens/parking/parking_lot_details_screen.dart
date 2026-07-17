@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../models/parking_lot_model.dart';
+import '../../widgets/fade_slide_in.dart';
+import '../../widgets/parking_lot_image_gallery.dart';
 import '../../widgets/primary_button.dart';
 import '../../widgets/start_parking_sheet.dart';
 
@@ -27,67 +29,89 @@ class ParkingLotDetailsScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              ParkingLotImageGallery(lot: lot),
+
+              const SizedBox(height: 16),
+
               _HeroCard(lot: lot),
 
               const SizedBox(height: 28),
 
-              Row(
-                children: [
-                  const Icon(Icons.info_outline_rounded,
-                      color: AppColors.primary),
-                  const SizedBox(width: 8),
-                  Text(
-                    "Parking Information",
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleLarge
-                        ?.copyWith(fontWeight: FontWeight.bold),
-                  ),
-                ],
+              FadeSlideIn(
+                delay: const Duration(milliseconds: 60),
+                child: Row(
+                  children: [
+                    const Icon(Icons.info_outline_rounded,
+                        color: AppColors.primary),
+                    const SizedBox(width: 8),
+                    Text(
+                      "Parking Information",
+                      style: Theme.of(context)
+                          .textTheme
+                          .titleLarge
+                          ?.copyWith(fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 16),
 
-              _InfoTile(
-                icon: Icons.location_on_outlined,
-                title: "Location",
-                value: lot.location,
+              FadeSlideIn(
+                delay: const Duration(milliseconds: 100),
+                child: _InfoTile(
+                  icon: Icons.location_on_outlined,
+                  title: "Location",
+                  value: lot.location,
+                ),
               ),
 
               const SizedBox(height: 12),
 
-              _InfoTile(
-                icon: Icons.qr_code_rounded,
-                title: "Parking Code",
-                value: lot.code,
+              FadeSlideIn(
+                delay: const Duration(milliseconds: 140),
+                child: _InfoTile(
+                  icon: Icons.qr_code_rounded,
+                  title: "Parking Code",
+                  value: lot.code,
+                ),
               ),
 
               const SizedBox(height: 12),
 
-              _InfoTile(
-                icon: Icons.payments_outlined,
-                title: "Hourly Rate",
-                value: "${lot.hourlyRate.toStringAsFixed(0)} ETB / Hour",
+              FadeSlideIn(
+                delay: const Duration(milliseconds: 180),
+                child: _InfoTile(
+                  icon: Icons.payments_outlined,
+                  title: "Hourly Rate",
+                  value: "${lot.hourlyRate.toStringAsFixed(0)} ETB / Hour",
+                ),
               ),
 
               const SizedBox(height: 28),
 
-              Row(
-                children: [
-                  const Icon(Icons.map_outlined, color: AppColors.primary),
-                  const SizedBox(width: 8),
-                  Text(
-                    "Location Map",
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleLarge
-                        ?.copyWith(fontWeight: FontWeight.bold),
-                  ),
-                ],
+              FadeSlideIn(
+                delay: const Duration(milliseconds: 220),
+                child: Row(
+                  children: [
+                    const Icon(Icons.map_outlined, color: AppColors.primary),
+                    const SizedBox(width: 8),
+                    Text(
+                      "Location Map",
+                      style: Theme.of(context)
+                          .textTheme
+                          .titleLarge
+                          ?.copyWith(fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
               ),
 
               const SizedBox(height: 16),
 
-              _MapCard(lot: lot),
+              FadeSlideIn(
+                delay: const Duration(milliseconds: 260),
+                child: _MapCard(lot: lot),
+              ),
 
               const SizedBox(height: 16),
 
@@ -297,12 +321,17 @@ class _HeroCard extends StatelessWidget {
           const SizedBox(height: 8),
           ClipRRect(
             borderRadius: BorderRadius.circular(20),
-            child: LinearProgressIndicator(
-              value: occupied,
-              minHeight: 8,
-              backgroundColor: Colors.white.withOpacity(.20),
-              valueColor: const AlwaysStoppedAnimation(
-                Colors.white,
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: occupied),
+              duration: const Duration(milliseconds: 900),
+              curve: Curves.easeOutCubic,
+              builder: (context, value, _) => LinearProgressIndicator(
+                value: value,
+                minHeight: 8,
+                backgroundColor: Colors.white.withOpacity(.20),
+                valueColor: const AlwaysStoppedAnimation(
+                  Colors.white,
+                ),
               ),
             ),
           ),

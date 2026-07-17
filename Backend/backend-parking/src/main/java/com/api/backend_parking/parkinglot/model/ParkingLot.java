@@ -41,4 +41,14 @@ public class ParkingLot extends BaseEntity{
     @OneToMany(mappedBy = "parkingLot")
     private List<Attendant> attendants = new ArrayList<>();
 
+
+    @Column(name = "image_url_1", length = 1000)
+private String imageUrl1;
+
+@Column(name = "image_url_2", length = 1000)
+private String imageUrl2;
+
+@Column(name = "image_url_3", length = 1000)
+private String imageUrl3;
+
 }

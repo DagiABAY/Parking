@@ -82,4 +82,42 @@ class ParkingProvider extends ChangeNotifier {
       return null;
     }
   }
+
+  /// Resolves a parking lot by id, as scanned from a QR code.
+  ///
+  /// Returns the lot from the already-loaded list if present, otherwise
+  /// fetches it directly from the API. Returns null if the lot doesn't
+  /// exist (404). Any other failure is rethrown as an [ApiException] so
+  /// the caller can surface a message.
+  Future<ParkingLot?> fetchParkingLotById(String id) async {
+    final cached = findById(id);
+    if (cached != null) return cached;
+
+    try {
+      return await _parkingService.parkingLotById(id);
+    } on ApiException catch (e) {
+      if (e.statusCode == 404) return null;
+      rethrow;
+    } catch (_) {
+      throw const ApiException('Something went wrong. Please try again.');
+    }
+  }
+
+  final Map<String, List<String>> _imageCache = {};
+
+
+  Future<List<String>> fetchImagesForLot(ParkingLot lot) async {
+    if (lot.imageUrls.isNotEmpty) return lot.imageUrls;
+
+    final cached = _imageCache[lot.id];
+    if (cached != null) return cached;
+
+    try {
+      final images = await _parkingService.getParkingLotImages(lot.id);
+      _imageCache[lot.id] = images;
+      return images;
+    } catch (_) {
+      return const [];
+    }
+  }
 }

@@ -16,12 +16,14 @@ dependencies:
 
   # Networking
   dio: ^5.4.3+1
+  mobile_scanner: ^5.2.3
 
   # Secure storage for JWT
   flutter_secure_storage: ^9.2.2
 
   # Typography
   google_fonts: ^6.2.1
+  cached_network_image: ^3.4.1
 
 dev_dependencies:
   flutter_test:

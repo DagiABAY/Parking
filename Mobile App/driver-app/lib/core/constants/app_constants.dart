@@ -13,7 +13,11 @@ class ApiConstants {
   static const String paymentPreview = '/driver/payments/preview';
   static const String pay = '/driver/payments/pay';
   static const String sessionHistory = '/driver/sessions/history';
-
+  static String parkingLotById(String id) =>
+      '/driver/parking-lots/$id';
+  static String parkingLotImages(String id) =>
+      '/driver/parking-lots/$id/images';
+      
   static const Duration connectTimeout = Duration(seconds: 15);
   static const Duration receiveTimeout = Duration(seconds: 15);
 }

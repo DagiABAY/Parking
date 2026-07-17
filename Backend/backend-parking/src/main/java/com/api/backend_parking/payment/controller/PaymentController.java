@@ -23,7 +23,6 @@ public class PaymentController {
             Authentication authentication) {
 
 
-                System.out.println("Authentication name: " + authentication.getName());
         return paymentService.previewPayment(
                 authentication.getName());
     }

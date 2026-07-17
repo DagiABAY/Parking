@@ -1,5 +1,7 @@
 package com.api.backend_parking.parkinglot.dto;
 
+import java.util.List;
+
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
@@ -40,4 +42,7 @@ public class CreateParkingLotRequest {
     @NotNull(message = "Hourly rate is required.")
     @Positive(message = "Hourly rate must be greater than zero.")
     private Double hourlyRate;
+
+
+    private List<String> images;
 }

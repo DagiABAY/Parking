@@ -78,7 +78,7 @@ class ApiClient {
     if (statusCode == 401) {
       message = 'Invalid phone number or password.';
     } else if (statusCode == 409) {
-      message = 'An account with this phone number already exists.';
+      message = (data['message'] ?? data['error'] ?? message).toString();
     }
 
     return ApiException(message, statusCode: statusCode);

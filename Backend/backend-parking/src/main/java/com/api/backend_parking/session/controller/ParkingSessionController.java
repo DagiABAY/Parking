@@ -106,6 +106,14 @@ public class ParkingSessionController {
                 authentication.getName());
     }
 
+    @GetMapping("/attendant/payments/paid/count")
+    public long getPaidSessionsCount(
+            Authentication authentication) {
+
+        return paymentService.countPaidSessions(
+                authentication.getName());
+    }
+
     @PostMapping("/attendant/payments/{paymentId}/confirm-exit")
     public ResponseEntity<Void> confirmExit(
             @PathVariable UUID paymentId,

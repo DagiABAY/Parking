@@ -13,8 +13,12 @@ import com.api.backend_parking.parkinglot.model.ParkingLot;
 import com.api.backend_parking.parkinglot.repository.ParkingLotRepository;
 import com.api.backend_parking.parkinglot.util.ParkingLotCodeGenerator;
 
+import io.jsonwebtoken.lang.Collections;
+
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 @Service
 @RequiredArgsConstructor
@@ -28,6 +32,9 @@ public class ParkingLotServiceImpl implements ParkingLotService {
 
     @Override
     public ParkingLotResponse create(CreateParkingLotRequest request) {
+        List<String> images = request.getImages() == null
+                ? Collections.emptyList()
+                : request.getImages();
 
         ParkingLot lot = ParkingLot.builder()
                 .name(request.getName())
@@ -38,6 +45,9 @@ public class ParkingLotServiceImpl implements ParkingLotService {
                 .availableSpaces(request.getTotalSpaces())
                 .hourlyRate(request.getHourlyRate())
                 .code(codeGenerator.generate())
+                .imageUrl1(images.size() > 0 ? images.get(0) : null)
+                .imageUrl2(images.size() > 1 ? images.get(1) : null)
+                .imageUrl3(images.size() > 2 ? images.get(2) : null)
                 .build();
 
         ParkingLot saved = repository.save(lot);
@@ -78,7 +88,7 @@ public class ParkingLotServiceImpl implements ParkingLotService {
     private ParkingLotResponse mapToResponse(ParkingLot lot) {
         return ParkingLotResponse.builder()
                 .id(lot.getId())
-          
+
                 .name(lot.getName())
                 .code(lot.getCode())
                 .location(lot.getLocation())
@@ -86,6 +96,14 @@ public class ParkingLotServiceImpl implements ParkingLotService {
                 .longitude(lot.getLongitude())
                 .totalSpaces(lot.getTotalSpaces())
                 .availableSpaces(lot.getAvailableSpaces())
+                .images(
+                        Stream.of(
+                                lot.getImageUrl1(),
+                                lot.getImageUrl2(),
+                                lot.getImageUrl3())
+                                .filter(Objects::nonNull)
+                                .filter(s -> !s.isBlank())
+                                .toList())
                 .hourlyRate(lot.getHourlyRate())
                 .build();
     }

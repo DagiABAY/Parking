@@ -5,6 +5,7 @@ import '../../providers/parking_provider.dart';
 import '../../routes/app_router.dart';
 import '../../widgets/empty_state_widget.dart';
 import '../../widgets/error_state_widget.dart';
+import '../../widgets/fade_slide_in.dart';
 import '../../widgets/parking_lot_card.dart';
 import '../../widgets/skeleton_loader.dart';
 
@@ -160,11 +161,14 @@ class _ParkingLotsScreenState extends State<ParkingLotsScreen> {
       separatorBuilder: (_, __) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
         final lot = lots[index];
-        return ParkingLotCard(
-          lot: lot,
-          onTap: () => Navigator.of(context).pushNamed(
-            AppRoutes.parkingLotDetails,
-            arguments: lot,
+        return FadeSlideIn(
+          delay: Duration(milliseconds: 40 * index.clamp(0, 8)),
+          child: ParkingLotCard(
+            lot: lot,
+            onTap: () => Navigator.of(context).pushNamed(
+              AppRoutes.parkingLotDetails,
+              arguments: lot,
+            ),
           ),
         );
       },

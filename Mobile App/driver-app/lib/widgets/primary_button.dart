@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_text_styles.dart';
+import 'pressable_scale.dart';
 
 class PrimaryButton extends StatelessWidget {
   final String label;
@@ -41,36 +42,51 @@ class PrimaryButton extends StatelessWidget {
           );
 
     if (outlined) {
-      return SizedBox(
-        height: 54,
-        width: double.infinity,
-        child: OutlinedButton(
-          onPressed: isLoading ? null : onPressed,
-          style: OutlinedButton.styleFrom(
-            foregroundColor: AppColors.primary,
-            side: const BorderSide(color: AppColors.primary, width: 1.4),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
+      return PressableScale(
+        child: SizedBox(
+          height: 54,
+          width: double.infinity,
+          child: OutlinedButton(
+            onPressed: isLoading ? null : onPressed,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.primary,
+              side: const BorderSide(color: AppColors.primary, width: 1.4),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+              textStyle:
+                  AppTextStyles.button.copyWith(color: AppColors.primary),
             ),
-            textStyle: AppTextStyles.button.copyWith(color: AppColors.primary),
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 200),
+              child: isLoading
+                  ? const SizedBox(
+                      key: ValueKey('loading'),
+                      height: 22,
+                      width: 22,
+                      child: CircularProgressIndicator(strokeWidth: 2.4),
+                    )
+                  : Text(label, key: const ValueKey('label')),
+            ),
           ),
-          child: isLoading
-              ? const SizedBox(
-                  height: 22,
-                  width: 22,
-                  child: CircularProgressIndicator(strokeWidth: 2.4),
-                )
-              : Text(label),
         ),
       );
     }
 
-    return SizedBox(
-      height: 54,
-      width: double.infinity,
-      child: ElevatedButton(
-        onPressed: isLoading ? null : onPressed,
-        child: child,
+    return PressableScale(
+      child: SizedBox(
+        height: 54,
+        width: double.infinity,
+        child: ElevatedButton(
+          onPressed: isLoading ? null : onPressed,
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 200),
+            child: KeyedSubtree(
+              key: ValueKey(isLoading),
+              child: child,
+            ),
+          ),
+        ),
       ),
     );
   }

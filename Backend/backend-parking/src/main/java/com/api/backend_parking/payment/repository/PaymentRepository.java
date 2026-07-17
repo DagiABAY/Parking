@@ -24,6 +24,11 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
                         SessionStatus sessionStatus,
                         UUID parkingLotId);
 
+        long countByStatusAndParkingSessionStatusAndParkingSessionParkingLotId(
+                        PaymentStatus paymentStatus,
+                        SessionStatus sessionStatus,
+                        UUID parkingLotId);
+
         @Query("""
                         SELECT COALESCE(SUM(p.amount), 0)
                         FROM Payment p
@@ -63,5 +68,7 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
         List<Payment> findByStatusAndParkingSessionStatus(
                         PaymentStatus paymentStatus,
                         SessionStatus sessionStatus);
+
+        // long countByStatus(PaymentStatus status);
 
 }

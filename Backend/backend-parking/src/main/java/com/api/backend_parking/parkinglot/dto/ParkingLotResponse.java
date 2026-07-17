@@ -3,6 +3,7 @@ package com.api.backend_parking.parkinglot.dto;
 import lombok.Builder;
 import lombok.Data;
 
+import java.util.List;
 import java.util.UUID;
 
 @Data
@@ -18,4 +19,5 @@ public class ParkingLotResponse {
     private Integer totalSpaces;
     private Integer availableSpaces;
     private Double hourlyRate;
+    private List<String> images;
 }

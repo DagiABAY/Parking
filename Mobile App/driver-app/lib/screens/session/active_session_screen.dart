@@ -216,13 +216,17 @@ class _SessionCardState extends State<_SessionCard>
     super.dispose();
   }
 
-  String _formatEntryTime(DateTime? time) {
-    if (time == null) return "—";
-
-    final hour = time.hour.toString().padLeft(2, '0');
-    final minute = time.minute.toString().padLeft(2, '0');
-
-    return "${time.day}/${time.month}/${time.year} · $hour:$minute";
+  static const _months = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', //
+  ];
+  static String format(DateTime? dt) {
+    if (dt == null) return '-';
+    final month = _months[dt.month - 1];
+    final hour12 = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
+    final period = dt.hour < 12 ? 'AM' : 'PM';
+    final minute = dt.minute.toString().padLeft(2, '0');
+    return '$month ${dt.day}, $hour12:$minute $period';
   }
 
   String _formatDuration(DateTime? entryTime) {
@@ -240,6 +244,43 @@ class _SessionCardState extends State<_SessionCard>
     return "${hours}h ${minutes}m";
   }
 
+  static const List<Color> brandGradient = [
+    Color(0xFF3454D1),
+    Color(0xFF1D2E9C)
+  ];
+  static const List<Color> successGradient = [
+    Color(0xFF22C55E),
+    Color(0xFF0F7A38)
+  ];
+  static const List<Color> warningGradient = [
+    Color(0xFFF59E0B),
+    Color(0xFFB45309)
+  ];
+  static const List<Color> errorGradient = [
+    Color(0xFFEF4444),
+    Color(0xFF991B1B)
+  ];
+  static const List<Color> violetGradient = [
+    Color(0xFF8B5CF6),
+    Color(0xFF5B21B6)
+  ];
+  static const List<Color> skyGradient = [Color(0xFF0EA5E9), Color(0xFF0369A1)];
+  static List<Color> statusGradient(String status) {
+    switch (status.toUpperCase()) {
+      case 'ACTIVE':
+        return brandGradient;
+      case 'COMPLETED':
+        return successGradient;
+      case 'REJECTED':
+        return errorGradient;
+      case 'PENDING':
+      default:
+        return warningGradient;
+    }
+  }
+
+  List<Color> get _gradient => statusGradient(session.status.name);
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -247,13 +288,10 @@ class _SessionCardState extends State<_SessionCard>
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(28),
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            AppColors.primary,
-            Color(0xff4C7DFF),
-          ],
+          colors: _gradient,
         ),
         boxShadow: [
           BoxShadow(
@@ -298,7 +336,7 @@ class _SessionCardState extends State<_SessionCard>
                                 fontWeight: FontWeight.bold,
                               ),
                     ),
-                    const SizedBox(height: 6),
+                    // const SizedBox(height: 6),
                     SessionStatusChip(
                       status: session.status,
                     ),
@@ -420,10 +458,7 @@ class _SessionCardState extends State<_SessionCard>
                 child: _SessionStatCard(
                   icon: Icons.login_rounded,
                   label: "Started",
-                  value: _formatEntryTime(session.entryTime)
-                      .split("·")
-                      .last
-                      .trim(),
+                  value: format(session.entryTime),
                 ),
               ),
               const SizedBox(width: 10),
@@ -605,8 +640,8 @@ class _BottomInfoCard extends StatelessWidget {
         break;
 
       case ParkingSessionStatus.active:
-        icon = Icons.check_circle_rounded;
-        color = Colors.green;
+        icon = Icons.bolt_rounded;
+        color = const Color(0xFF3454D1);
         title = "Parking Active";
         description =
             "Your vehicle is currently parked. When you're ready to leave, tap 'Pay & Leave'.";
@@ -614,7 +649,7 @@ class _BottomInfoCard extends StatelessWidget {
 
       case ParkingSessionStatus.completed:
         icon = Icons.task_alt_rounded;
-        color = Colors.green;
+        color = const Color(0xFF16A34A);
         title = "Completed";
         description = "Your parking session has been completed successfully.";
         break;

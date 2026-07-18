@@ -36,6 +36,22 @@ class SessionStatusChip extends StatelessWidget {
     final bgColor = backgroundColor ?? _color.withValues(alpha: 0.12);
     final txtColor = textColor ?? _color;
 
+    IconData _getIcon() {
+      switch (status) {
+        case ParkingSessionStatus.active:
+          return Icons.bolt_rounded;
+        case ParkingSessionStatus.completed:
+          return Icons.check_circle_rounded;
+        case ParkingSessionStatus.cancelled:
+          return Icons.cancel_rounded;
+        case ParkingSessionStatus.pending:
+        case ParkingSessionStatus.approved:
+        case ParkingSessionStatus.unknown:
+        default:
+          return Icons.schedule_rounded;
+      }
+    }
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
@@ -45,18 +61,14 @@ class SessionStatusChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: 7,
-            height: 7,
-            decoration: BoxDecoration(color: txtColor, shape: BoxShape.circle),
-          ),
-          const SizedBox(width: 6),
+          Icon(_getIcon(), color: Colors.white, ),
+          // const SizedBox(width: 6),
           Text(
             status.label,
             style: Theme.of(context)
                 .textTheme
                 .bodySmall
-                ?.copyWith(color: txtColor, fontWeight: FontWeight.w700),
+                ?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
           ),
         ],
       ),

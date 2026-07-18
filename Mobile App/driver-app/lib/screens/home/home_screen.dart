@@ -306,20 +306,47 @@ class _ActiveSessionCard extends StatelessWidget {
                       vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.green.shade50,
+                      color: Colors.blue.shade50,
                       borderRadius: BorderRadius.circular(20),
                     ),
-                    child: Text(
+                    child: const Text(
                       "ACTIVE SESSION",
                       style: TextStyle(
-                        color: Colors.green.shade700,
+                        color: Color(0xFF3454D1),
                         fontWeight: FontWeight.bold,
                         fontSize: 11,
                         letterSpacing: .5,
                       ),
                     ),
                   ),
-                  SessionStatusChip(status: session.status),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF3454D1).withValues(alpha: 0.5),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.bolt_rounded,
+                          color: Colors.white,
+                        ),
+                        // const SizedBox(width: 6),
+                        Text(
+                          'Active',
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodySmall
+                              ?.copyWith(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700),
+                        ),
+                      ],
+                    ),
+                  ),
+                  // SessionStatusChip(status: session.status),
                 ],
               ),
               const SizedBox(height: 14),
@@ -453,10 +480,9 @@ class _ActiveSessionCard extends StatelessWidget {
                           const Text(
                             "Scan QR",
                             style: TextStyle(
-                              color: AppColors.primary,
-                              fontSize: 15,
-                              fontWeight: FontWeight.bold
-                            ),
+                                color: AppColors.primary,
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold),
                           )
                         ],
                       ),

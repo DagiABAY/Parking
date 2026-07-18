@@ -2,7 +2,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:parking_attendant_app/providers/pending_requests_provider.dart';
 import 'package:parking_attendant_app/widgets/approve_request_bottom_sheet.dart';
-import 'package:parking_attendant_app/widgets/primary_button.dart';
 import 'package:parking_attendant_app/widgets/reject_request_bottom_sheet.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme/app_colors.dart';
@@ -128,7 +127,7 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final session = widget.session;
-    final provider = context.read<PendingRequestsProvider>();
+    context.read<PendingRequestsProvider>();
 
     // bool isProcessing= provider.isProcessing(request.id);
     return Scaffold(
@@ -247,7 +246,7 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
                           const SizedBox(width: 6),
                           Text(
                             _statusLabel(session.status),
-                            style: const TextStyle(
+                            style:  const TextStyle(
                               color: Colors.white,
                               fontWeight: FontWeight.w700,
                               fontSize: 13,
@@ -351,19 +350,30 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(.22),
+              color: Colors.green,
               borderRadius: BorderRadius.circular(30),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (_isActive) ...[
-                  Container(
-                    height: 7,
-                    width: 7,
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
+                  AnimatedOpacity(
+                    opacity: (_now.second % 2 == 0) ? 1.0 : 0.15,
+                    duration: const Duration(milliseconds: 500),
+                    child: Container(
+                      height: 8,
+                      width: 8,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.white.withOpacity(0.9),
+                            blurRadius: 6,
+                            spreadRadius: 1,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   const SizedBox(width: 6),
@@ -488,7 +498,7 @@ class _SessionDetailScreenState extends State<SessionDetailScreen> {
 
     switch (status) {
       case 'ACTIVE':
-        icon = Icons.check_circle_rounded;
+        icon = Icons.bolt_rounded;
         title = 'Parking Active';
         description =
             'This vehicle is currently parked. Confirm the exit once the vehicle leaves the lot.';

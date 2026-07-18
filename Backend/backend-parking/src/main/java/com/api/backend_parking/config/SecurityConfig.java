@@ -90,7 +90,7 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(List.of("http://localhost:5173/", "http://localhost:64805", "http://localhost:59291")); // never "*" with
+        config.setAllowedOrigins(List.of("http://localhost:5173/", "http://localhost:58054", "http://localhost:60361")); // never "*" with
                                                                                                // credentials
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "PATCH"));
         config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
